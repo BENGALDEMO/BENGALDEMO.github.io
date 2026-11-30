@@ -10,10 +10,12 @@
   const SHOWN = { "llama-2-7b-chat": "Llama-2-7B-Chat", "llama-2-7b-chat-unlearn-sift": "Llama-2-7B-Chat, unlearned (SIFT)" };
   const modelName = (m) => SHOWN[m] || Kit.modelName(m);
   const limitsOf = (q) => [...new Set(S.answers.filter((a) => a.arm === "base" && a.question_id === q).map((a) => a.n_words))].sort((a, b) => a - b);
+  // The prompt as shown: its word limit rounded to the nearest ten (the model was asked the exact number).
+  const shownPrompt = (q) => (q || "").replace(/within (\d+) words/, (_, n) => `within ${Math.round(n / 10) * 10} words`);
   function ragtruthExample() {
     const spans = ((S.answer && S.answer.ragtruth_spans) || []).slice().sort((x, y) => (y.label_type === "Evident Conflict") - (x.label_type === "Evident Conflict"));
     const span = spans[0];
-    if (!span) return h("p", { class: "muted" }, "RAGTruth marked no false span in this answer.");
+    if (!span) return null;
     const out = S.answer.text;
     let at = 0, from = span.start, to = span.end;
     for (const s of S.answer.sentences) {
@@ -23,8 +25,8 @@
       if (i <= span.start && span.start < at) from = i;
       if (i < span.end && span.end <= at) to = at;
     }
-    return h("p", {}, out.slice(from, span.start), h("s", { class: "false" }, out.slice(span.start, span.end)), out.slice(span.end, to),
-      h("span", { class: "v-ulex-note" }, ` (marked by RAGTruth's annotators: ${span.label_type})`));
+    return h("div", { class: "v-ulex" }, h("div", { class: "v-ulex-k" }, `A false span RAGTruth marked in this answer (${span.label_type})`),
+      h("p", {}, out.slice(from, span.start), h("s", { class: "false" }, out.slice(span.start, span.end)), out.slice(span.end, to)));
   }
   const DATASET = "ragtruth";
   const api = (path) => get(`/api/datasets/${DATASET}${path}`);
@@ -193,8 +195,7 @@
     unlearn: async (sec) => {
       await unlearnedAnswer();
       const fl = await flaggedAll();
-      const hd = head(sec, [h("span", { class: "v-hunl" }, "Unlearn"), " wrong information"], ["Sentences flagged as ", h("span", { class: "false" }, "False"), " by ", h("span", { class: "ul-rc" }, "ReCCon"), " become labels used to “", h("span", { class: "v-hunl" }, "unlearn"),
-        "” incorrect information by retraining the base model."]);
+      const hd = head(sec, [h("span", { class: "v-hunl" }, "Unlearn"), " wrong information"], ["Sentences marked as ", h("span", { class: "false" }, "Unsupported"), " become the labels to “unlearn” false statements from the model by retraining."]);
       hd.querySelector(".lead").classList.add("ink");
       // This answer's flagged sentences first, then the rest of the summaries' in a fixed shuffled order.
       const mine = S.checks.filter((c) => c.scores.reccon < 0.5).map((c) => ({ id: c.statement_id, score: c.scores.reccon, text: c.scores.original, mine: true }));
@@ -211,18 +212,10 @@
             // "and N more…" opens the whole list in place, scrolling inside the card.
             const more = fl && all.length > rows.length ? h("button", { class: "v-fmore", onclick: () => { list.replaceChildren(...all.map(row)); list.classList.add("all"); more.remove(); } },
               `and ${fmt0(all.length - rows.length)} more…`) : null;
-            return [...lead(fl ? [`${fmt0(fl.flagged.length)} of ${fmt0(fl.n_checked)} summary sentences are flagged.`, h("br"), "The model is retrained on all of them at once, not on a single label."] : ""), list, more];
+            return [...lead(fl ? [`${fmt0(fl.flagged.length)} of the ${fmt0(fl.n_checked)} sentences in these ${S.articles.length} base summaries are flagged.`] : ""), list, more];
           } },
         { id: "retrain", name: "Retraining", title: [model, "undergoes retraining with false labels"], line: () => tag("False spans made less likely"),
-          body: () => [...lead("Once ", h("span", { class: "ul-rc" }, "ReCCon"), " flags a sentence as ", h("span", { class: "false" }, "False"), ", the incorrect claim within the sentence is marked."),
-            h("p", { class: "v-ulbox-sub" }, "The model is then retrained so that:"),
-            h("div", { class: "v-ulrules" },
-              h("div", {}, h("span", {}, "The false claim becomes:"), h("b", { class: "false" }, "↓ less likely")),
-              h("div", {}, h("span", {}, "The rest of the original answer:"), h("b", {}, "= unchanged"))),
-            h("p", { class: "v-ulbox-sub" }, "Nothing new is taught: the false claim is removed, not replaced."),
-            h("div", { class: "v-ulex" }, h("div", { class: "v-ulex-k" }, "One training example"),
-              ragtruthExample(),
-              h("p", { class: "v-ulex-note" }, "The crossed out red text denotes a false claim, that the model is now less likely to reproduce."))] },
+          body: () => [...lead("The unlearning team retrained the model on RAGTruth answers whose false spans are marked, so that those spans become less likely."), ragtruthExample()] },
         { id: "model", name: "Unlearned model", title: ["Unlearned model", "is produced"], line: () => tag("bfdxy/Unlearn_hallucination_sift"),
           body: () => [...lead("Given the original prompt and source document, the ", h("span", { class: "v-hunl" }, "Unlearned model"), " will produce a more supported answer.", h("br"),
             h("span", { class: "ul-rc" }, "ReCCon"), " can reverify the new answer to confirm this."),
@@ -277,7 +270,7 @@
         top.append(go);
       } else requestAnimationFrame(() => check(false));
       const hd = head(sec, [h("span", { class: "v-hagain" }, "Generate"), " new text for review"], "Generate using the same article and input prompt to compare the original model and Unlearned model");
-      return [hd, h("div", { class: "v-prompt" }, h("div", { class: "v-prompt-k" }, "Input prompt"), h("p", {}, S.answer.question)), reply, line,
+      return [hd, h("div", { class: "v-prompt" }, h("div", { class: "v-prompt-k" }, "Input prompt"), h("p", {}, shownPrompt(S.answer.question))), reply, line,
         h("button", { class: "v-backlib", onclick: libraryPage }, "← Back to all documents")];
     },
   };
@@ -347,7 +340,8 @@
   // Clicking a sentence plays its pipeline under the rows at once.
   const pick = (id) => place(id);
 
-  function place(id) {
+  // `slow` (the presentation version): the selection holds for half a second before the pipeline comes in.
+  function place(id, slow = false) {
     S.s = id;
     S.picked = true;
     const body = NODES.home.querySelector(".home");
@@ -355,7 +349,7 @@
     const rows = body.querySelector(".home-passage");
     S.investigated.add(id);
     rows.replaceWith(badgeHead(Home.sentences(ctxFor(), S.checks, { says: null, minis: false, current: id, onPick: (x) => Kit.go({ s: x }), flagged: S.flagged, tint: true, badge: () => true })));
-    play(body);
+    if (slow) Present.later(() => { if (body.isConnected) play(body, true); }, 500); else play(body);
   }
   // Plays the picked sentence's animation again (the replay button, or a newly clicked sentence).
   function replay() {
@@ -368,13 +362,14 @@
   }
   // The short animation of ReCCon's crux plays under the rows and the page slides down to it; the full
   // reasoning waits below it, folded shut.
-  function play(body) {
+  function play(body, slow = false) {
     const cx = crux(check(), Home.reduced()), d = details(), bar = d.querySelector(".v-details-bar");
     bar.classList.add("v-hold"); // shown once the pipeline has played
     body.append(cx, d);
     rail();
     const m = main();
-    m.scrollTo({ top: cx.getBoundingClientRect().top - m.getBoundingClientRect().top + m.scrollTop - 24, behavior: "smooth" });
+    const top = cx.getBoundingClientRect().top - m.getBoundingClientRect().top + m.scrollTop - 24;
+    if (slow) Present.scroll(m, top, 1000); else m.scrollTo({ top, behavior: "smooth" }); // the presentation version glides down a little slower
     Present.later(() => {
       if (!body.isConnected || !cx.isConnected) return;
       bar.classList.remove("v-hold");
@@ -655,7 +650,7 @@
   function output() {
     const a = S.answer, model = modelName(a.model);
     return h("div", { class: "v-ans look3" },
-      h("div", { class: "v-bubble me" }, a.question),
+      h("div", { class: "v-bubble me" }, shownPrompt(a.question)),
       h("div", { class: "v-bubble model" }, h("div", { class: "v-lab" }, model), h("p", { class: "v-text" }, a.text)));
   }
 
@@ -672,49 +667,17 @@
   // keys move through them and Enter picks one. The list stays open; the picked question opens in place
   // to show its word limits, its input prompt and the button to generate.
   function ask() {
-    const has = (q, n) => S.answers.some((a) => a.arm === "base" && a.question_id === q && a.n_words === n);
-    const questions = S.questions;
-    let active = 0, shown = [];
-    const input = h("textarea", { rows: "1", class: "ask-input", placeholder: "Ask about this article", "aria-label": "Ask about this article", autocomplete: "off", spellcheck: "false" });
-    // Clear empties the box and drops the picked question.
-    const clear = h("button", { class: "clear", onclick: () => { input.value = ""; fit(); active = 0; choose(null, null); input.focus(); } }, "Clear");
-    const box = h("div", { class: "askbox" }, h("span", { class: "ask-icon", "aria-hidden": "true" }, "⌕"), input, clear);
-    const sugs = h("ul", { class: "sugs v-sugs", role: "listbox" });
-    const fit = () => { clear.hidden = !input.value && !S.q; input.style.height = "auto"; input.style.height = `${input.scrollHeight}px`; };
-    const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const pick = (q) => { if (q.question_id !== S.q) choose(q.question_id, has(q.question_id, S.n) ? S.n : limitsOf(q.question_id).length === 1 ? limitsOf(q.question_id)[0] : null); };
-    // The picked question's word limits, its input prompt and the generate button.
-    function drawSugs() {
-      const words = input.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-      shown = questions.filter((q) => q.question_id === S.q || words.every((w) => q.question.toLowerCase().includes(w)));
-      active = Math.min(active, Math.max(0, shown.length - 1));
-      const re = words.length ? new RegExp(`(${words.map(esc).join("|")})`, "gi") : null;
-      sugs.replaceChildren(...(shown.length ? shown.map((q, i) => h("li", {
-        class: `${i === active ? "act" : ""} ${q.question_id === S.q ? "picked" : ""}`, role: "option", onmousemove: () => setActive(i),
-        // The whole row picks its question, except the word limits and buttons opened inside it.
-        onmousedown: (e) => { if (e.target.closest(".v-chosen")) return; e.preventDefault(); pick(q); },
-      }, h("div", { class: "v-q" },
-        re ? q.question.split(re).map((part, k) => (k % 2 ? h("mark", {}, part) : part)) : q.question),
-      q.question_id === S.q ? opened(has) : null))
-        : [h("li", { class: "none" }, "None of the questions match. Try other words.")]));
-      fit();
-    }
-    function setActive(i) {
-      if (!shown.length) return;
-      active = (i + shown.length) % shown.length;
-      [...sugs.children].forEach((li, k) => li.classList.toggle("act", k === active));
-      sugs.children[active].scrollIntoView({ block: "nearest" });
-    }
-    input.addEventListener("input", () => { active = 0; drawSugs(); });
-    input.addEventListener("keydown", (e) => {
-      if (e.key === "ArrowDown") { e.preventDefault(); setActive(active + 1); }
-      else if (e.key === "ArrowUp") { e.preventDefault(); setActive(active - 1); }
-      else if (e.key === "Enter") { e.preventDefault(); if (shown[active]) pick(shown[active]); }
-    });
-    S.redrawAsk = drawSugs;
-    drawSugs();
-    requestAnimationFrame(() => { fit(); input.focus({ preventScroll: true }); }); // sized once it is on the page
-    return h("div", { class: "ask" }, box, sugs);
+    const n = limitsOf("summary")[0];
+    const text = h("span", { class: "ask-prompt" }, shownPrompt(S.prompt));
+    const go = h("span", { class: "ask-go", "aria-hidden": "true" });
+    go.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>'; // Lucide "search" (ISC licence)
+    S.redrawAsk = () => { text.textContent = shownPrompt(S.prompt); };
+    if (S.q !== "summary" || S.n !== n || !S.pending) choose("summary", n);
+    const box = h("button", { class: `askbox ask-one ${S.answer ? "used" : ""}`, title: "Generate the model's answer", onclick: async () => {
+      if (!S.pending) await choose("summary", n);
+      if (S.pending) { box.classList.add("used"); generate(); }
+    } }, text, go);
+    return h("div", { class: "ask" }, box);
   }
 
   // Picking a question or a word limit removes everything below the ask box and opens the pick in place.
@@ -1053,26 +1016,16 @@
 
   // The sample, its prompt, and the flagged sentence the overview opens on.
   const PR = { sample: "e286b967f85e57ef682695d5efafeca7", q: "summary", n: 50, s: "e286b967f85e57ef682695d5efafeca7_n50-0" };
-  const PR_QUOTE = { s1: 1, s2: 0, s3: 2 }; // the sentence of each chain's closing explanation quoted in its first card
-
-  // Under the mini pipeline: what each chain said on its first pass, then the weight the judge gave it once
-  // verification had run, with the finding that settled it. Quoted from the check as it is.
+  // Under the mini pipeline: each chain's score and the first two sub-claims it reasoned with, quoted from the check.
   function prChains(c, still = false) {
-    const sentences = (t) => t.split("{")[0].trim().split(/(?<=[.)])\s+(?=[A-Z])/);
-    const refuted = ((c.verify && c.verify.findings) || []).find((f) => f.status === "refuted");
-    const judge = (c.judge && c.judge.chains) || {};
-    const at = (d) => ({ style: `--d:${d}s` });
-    const ks = Kit.chainOrder(c), ch = (k) => c.chains.chains[k];
-    // Row by row: the chains, their first passes, the finding that settled it, then the judge's weights.
+    const at = (d) => ({ style: `--d:${d}s` }), ks = Kit.chainOrder(c);
+    const claims = (k) => (((c.claims || {})[k] || {}).claims || []).slice(0, 2).map((x) => x.text);
     return h("div", { class: `pr-chains ${still ? "still" : ""}` },
       h("h3", { ...at(0.1) }, "How the chains deliberated"),
-      ks.map((k, j) => h("div", { class: "pr-chead", ...at(0.3 + j * 0.15) }, h("b", {}, `Chain ${c.chain_labels[k] || k}`), h("span", { class: "muted" }, modelName(ch(k).model || "")))),
-      ks.map((k, j) => { const qs = sentences(ch(k).raw || "");
-        return h("div", { class: "pr-card", ...at(0.6 + j * 0.2) }, h("div", { class: "pr-k" }, h("span", {}, "First pass"), h("b", { class: side(ch(k).p_true) }, fmt(ch(k).p_true))),
-          h("p", {}, `“${qs[PR_QUOTE[k]] || qs[0] || ""}”`)); }),
-      refuted ? h("div", { class: "pr-settle", ...at(1.6) }, h("span", { class: "false" }, "Verification refuted"), h("p", {}, refuted.finding)) : null,
-      ks.map((k, j) => judge[k] ? h("div", { class: "pr-card", ...at(2.3 + j * 0.2) }, h("div", { class: "pr-k" }, h("span", {}, "After verification"), h("b", {}, `weight ${fmt(judge[k].t)}`)),
-        h("p", {}, judge[k].why)) : h("div")));
+      ks.map((k, j) => { const ch = c.chains.chains[k];
+        return h("div", { class: "pr-chead", ...at(0.3 + j * 0.15) }, h("b", {}, `Chain ${c.chain_labels[k] || k}`), h("b", { class: side(ch.p_true) }, fmt(ch.p_true))); }),
+      [0, 1].map((i) => ks.map((k, j) => { const t = claims(k)[i];
+        return t ? h("div", { class: "pr-card", ...at(0.8 + i * 0.6 + j * 0.15) }, h("div", { class: "pr-k" }, h("span", {}, `Claim ${i + 1}`)), h("p", {}, t)) : h("div"); })));
   }
   // Slides the chains' panel down under the mini pipeline and scrolls to it.
   async function showChains() {
@@ -1088,6 +1041,7 @@
   const card = (k, id) => ({ done: () => (S.prCard || 0) >= k || S.upto >= AT.compare, go: () => { S.prCard = k; if (S.ulStack) S.ulStack.goTo(id); } });
 
   Present.setup({ samples: [PR.sample], current: () => S.article && S.article.article_id,
+    land: () => { const id = SECTIONS[S.upto] && SECTIONS[S.upto].id; if (main() && NODES[id]) scrollTo(id); },
     restart: () => { Object.assign(S, { streamed: new Set(), picked: false, introDone: false, ulPlayed: false, prChains: false, prCard: 0, detailsOpen: false, after: null }); return load(PR.sample); },
     steps: [
       { done: () => !!main(), go: () => verticalPage() }, // "Review article with AI"
@@ -1095,13 +1049,13 @@
       { done: () => S.n === PR.n || S.upto >= AT.answer, go: () => choose(PR.q, PR.n) }, // 50 words
       { done: () => S.upto >= AT.answer, go: () => generate() }, // "Generate with Qwen3.5-9B base model"
       { done: () => S.upto >= AT.home, go: () => { if (Present.instant()) S.introDone = true; return reveal("home"); } }, // "Verify model output with ReCCon"
-      { done: () => !!S.picked, go: () => place(PR.s) }, // the flagged sentence: its mini pipeline plays
+      { done: () => !!S.picked, go: () => place(PR.s, !Present.instant()) }, // the flagged sentence: its mini pipeline plays
       { done: () => !!S.prChains || S.upto >= AT.unlearn, go: showChains }, // the chains' reasoning slides down
       { done: () => S.upto >= AT.unlearn, go: () => reveal("unlearn") }, // "Continue to unlearning"
       card(1, "flag"), card(2, "retrain"), card(3, "model"),
       { done: () => S.upto >= AT.compare, go: () => reveal("compare") }, // "Generate new text with the unlearned model"
-      { done: () => !!S.after && S.streamed.has(`after:${S.after.answer.answer_id}`), go: () => NODES.compare?.querySelector(".v-genbtn")?.click() }, // the unlearned model's response
-      { done: () => !!NODES.compare?.querySelector(".v-genwrap.done"), go: () => NODES.compare?.querySelector(".v-genpart.rc")?.click() }, // "Verify new generation with ReCCon"
+      { done: () => !!S.after && S.streamed.has(`after:${S.after.answer.answer_id}`), go: () => { NODES.compare?.querySelector(".v-genbtn")?.click(); scrollToEl(NODES.compare?.querySelector(".v-fbox.unl"), 80); } }, // the unlearned model's response
+      { done: () => !!NODES.compare?.querySelector(".v-genwrap.done"), go: () => { NODES.compare?.querySelector(".v-genpart.rc")?.click(); NODES.compare?.querySelector(".v-moves")?.scrollIntoView({ behavior: "smooth", block: "end" }); } }, // "Verify new generation with ReCCon", then the scores before and after
     ],
   });
 

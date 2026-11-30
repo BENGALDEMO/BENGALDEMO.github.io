@@ -3,6 +3,18 @@
 /* RAGTruth answers keep their line breaks, as in "Here is a summary…:" followed by the summary. */
 body:not(.lc) .v-text { white-space: pre-line; }
 
+/* The prompt as one button: its text in the box, and a glowing search icon that generates the answer. */
+.askbox.ask-one { width: 100%; cursor: pointer; font: inherit; text-align: left; color: var(--ink); padding: 0.6rem 0.6rem 0.6rem 1.1rem; gap: 1rem;
+  border-color: color-mix(in srgb, #2f66d0 40%, var(--line)); }
+.askbox.ask-one:hover { border-color: #2f66d0; }
+.ask-one .ask-prompt { flex: 1; font-size: 1.15rem; line-height: 1.4; }
+.ask-one .ask-go { display: grid; place-items: center; flex: none; width: 2.8rem; height: 2.8rem; border-radius: 999px; background: #2f66d0; color: #fff;
+  animation: ask-glow 1.8s ease-in-out infinite; }
+.ask-one .ask-go svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
+.ask-one.used .ask-go { animation: none; }
+@keyframes ask-glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(47, 102, 208, 0.5); } 50% { box-shadow: 0 0 0 10px rgba(47, 102, 208, 0); } }
+@media (prefers-reduced-motion: reduce) { .ask-one .ask-go { animation: none; box-shadow: 0 0 0 4px rgba(47, 102, 208, 0.25); } }
+
 /* The bar's Article button is for phones only, where the article cannot sit beside the page. */
 .m-artbtn { display: none; }
 
@@ -92,6 +104,16 @@ body:not(.lc) .v-text { white-space: pre-line; }
   .stk-name { white-space: normal; margin-right: 0; min-width: 0; }
   .stk-board, .jd-cards, .kq-claims { grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
   .kq-crow { grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
+
+  /* Key facts: each fact in full across the row, its three marks under it. */
+  .lc-ftable, .lc-ftable thead, .lc-ftable tbody, .lc-ftable tfoot { display: block; }
+  .lc-ftable thead tr, .lc-ftable .lc-frow, .lc-ftable tfoot tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center; }
+  .lc-ftable thead th:first-child { display: none; }
+  .lc-ftable thead tr { border-bottom: 2px solid var(--line); } .lc-ftable thead th { border-bottom: none; }
+  .lc-ftable th, .lc-ftable td { display: block; }
+  .lc-ftable td.lc-ftext, .lc-ftable tfoot td:first-child { grid-column: 1 / -1; border-bottom: none; padding: 0.75rem 0.3rem 0.35rem; }
+  .lc-ftable .lc-fclip { display: block; -webkit-line-clamp: unset; -webkit-mask-image: none; mask-image: none; }
+  .lc-ftable td { padding-top: 0.35rem; padding-bottom: 0.6rem; }
 
   /* Compare */
   .v-fold-head { flex-wrap: wrap; row-gap: 0.35rem; }

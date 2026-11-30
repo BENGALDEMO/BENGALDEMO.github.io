@@ -799,3 +799,13 @@ details.lc-stylepick > div { display: flex; gap: 0.3rem; flex-wrap: wrap; margin
 @keyframes v-fadein { from { opacity: 0; } to { opacity: 1; } }
 .v-sec.v-await { animation: none; opacity: 0; }
 .v-sec.v-slowin { animation: v-fadein 0.9s ease both; }
+
+/* TEMPORARY: the presentation's ways of moving the document, chosen with the dashed picker in the top bar. */
+.bar .pr-mode { font-size: 0.78rem; padding: 0.15rem 0.3rem; border: 1px dashed #b45309; border-radius: 6px; background: #fff8ee; color: var(--ink); }
+.v-article .viewer .paper { transition: opacity 0.3s ease; }
+.v-article.pr-fade-out .viewer .paper { opacity: 0; transition: opacity 0.22s ease; }
+.v-article.pr-dim .viewer .paper { opacity: 0.22; transition: opacity 0.2s ease; }
+.v-article.pr-mmglide .minimap .window { transition: top 0.9s cubic-bezier(0.2, 0.8, 0.2, 1), height 0.9s; }
+.v-article.pr-mmglide .minimap-track { transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.v-article.pr-pulse .minimap-track, .v-article.pr-pulse .minimap .window { animation: pr-pulse 1.6s ease-in-out 2; }
+@keyframes pr-pulse { 50% { box-shadow: 0 0 0 5px rgba(100, 116, 139, 0.55); } }
