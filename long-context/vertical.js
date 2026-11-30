@@ -980,7 +980,7 @@
       h("a", { class: "kit-back", href: "../" }, "← Home"),
       h("button", { class: "v-libbtn", onclick: libraryPage }, "← Library"),
       h("span", { class: "title" }, "Long Context Demo"),
-      Present.is(S.article.article_id) ? [modePicker(), Present.arrows()] : chooser(),
+      Present.is(S.article.article_id) ? Present.arrows() : chooser(),
       h("div", { class: "controls" }, h("button", { onclick: () => load(S.article.article_id) }, "Start over")));
   }
 
@@ -1086,7 +1086,7 @@
     return [...c.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   };
   function libraryPage() {
-    if (!lib) lib = { view: storage(LIB_KEY) || "cards", search: "", type: new Set(), topic: new Set(), region: new Set(), contested: false };
+    if (!lib) lib = { view: (matchMedia("(max-width: 760px)").matches ? null : storage(LIB_KEY)) || "cards", search: "", type: new Set(), topic: new Set(), region: new Set(), contested: false };
     history.replaceState(null, "", location.pathname);
     document.body.dataset.phase = "";
     const all = S.articles, open = (a) => () => load(a.article_id);
@@ -1147,55 +1147,19 @@
   const PR = { sample: "67040983bb02136c067cd996", q: "p0020", bm25: 460, attn: 435, keyword: /Council of Europe/g };
   const sub = (k) => () => S.upto > AT.chunks || (S.pr || 0) >= k; // a step inside Evidence Retrieval
   const at = (k, fn) => () => { S.pr = k; return fn(); };
-  // TEMPORARY: ways of moving the document, to try side by side with the dashed picker in the top bar.
-  const SCROLL_MODES = { standard: "Scroll: standard", fade: "Scroll: fade and cut", dim: "Scroll: dim while moving", minimap: "Scroll: cut, minimap glides", short: "Scroll: short eased glide", pulse: "Scroll: pulse minimap (full only)" };
-  const scrollMode = () => (SCROLL_MODES[storage("reccon_lc_scrollmode")] ? storage("reccon_lc_scrollmode") : "standard");
-  function modePicker() {
-    const sel = h("select", { class: "pr-mode", title: "Temporary: how the document moves in the presentation", onchange: () => storage("reccon_lc_scrollmode", sel.value) },
-      Object.entries(SCROLL_MODES).map(([k, v]) => h("option", { value: k }, v)));
-    sel.value = scrollMode();
-    return sel;
-  }
+  // The document dims while it moves, so the passing text is faint rather than vivid.
   const docPane = () => document.querySelector(".v-article");
-  const spanOf = (i) => docPane()?.querySelector(`.viewer .paper .lc-text [data-i="${i}"]`);
-  const wantFor = (pane, sp) => pane.scrollTop + sp.getBoundingClientRect().top - pane.getBoundingClientRect().top - pane.clientHeight / 3;
-  // Puts paragraph i a third of the way down at once, correcting as the blocks on the way lay out.
-  function placeAt(i, k = 0) {
-    const pane = docPane(), sp = spanOf(i);
-    if (!pane || !sp) return;
-    const want = wantFor(pane, sp);
-    if (Math.abs(pane.scrollTop - want) > 4 && k < 8) { pane.scrollTop = want; requestAnimationFrame(() => placeAt(i, k + 1)); }
+  function dimFor(ms) { const pane = docPane(); if (!pane) return; pane.classList.add("pr-dim"); Present.later(() => pane.classList.remove("pr-dim"), ms); }
+  // A method's press: its paragraphs are marked at once, then 0.2 s later the document dims and moves.
+  function showMethod(n, then) {
+    if (S.n !== n) setArm(n);
+    Present.later(then, 200);
   }
-  function flashAt(i) {
-    const pane = docPane();
-    if (!pane) return;
-    for (const x of pane.querySelectorAll(".lc-text .flash")) x.classList.remove("flash");
-    spanOf(i)?.classList.add("flash");
+  function fullScroll() { // Full context: the opening pages pass by, dimmed
+    showMethod("full", () => { const pane = docPane(); if (!pane) return; dimFor(2400); Present.scroll(pane, pane.clientHeight * 1.1, 2200); });
   }
-  const withClass = (cls, ms) => { const pane = docPane(); pane?.classList.add(cls); Present.later(() => pane?.classList.remove(cls), ms); };
-  // Paragraph i picked and brought into view, in the chosen way.
-  function prPick(i) {
-    S.pickedChunk = i;
-    S.drawChunks();
-    const pane = docPane(), mode = scrollMode();
-    if (!pane) return;
-    if (mode === "fade") { withClass("pr-fade-out", 260); Present.later(() => { placeAt(i); flashAt(i); }, 250); }
-    else if (mode === "dim") { withClass("pr-dim", 1300); jumpTo(i); }
-    else if (mode === "minimap") { withClass("pr-mmglide", 1000); placeAt(i); flashAt(i); }
-    else if (mode === "short") { const sp = spanOf(i); if (sp) Present.scroll(pane, wantFor(pane, sp), 500); Present.later(() => { placeAt(i); flashAt(i); }, 520); }
-    else jumpTo(i);
-  }
-  function fullScroll() { // Full context: show how long the document is, in the chosen way
-    if (S.n !== "full") setArm("full");
-    const pane = docPane(), mode = scrollMode();
-    if (!pane) return;
-    const top = pane.clientHeight * 1.1;
-    if (mode === "fade") { withClass("pr-fade-out", 260); Present.later(() => { pane.scrollTop = top; }, 250); }
-    else if (mode === "dim") { withClass("pr-dim", 2400); Present.scroll(pane, top, 2200); }
-    else if (mode === "minimap") { withClass("pr-mmglide", 1000); pane.scrollTop = top; }
-    else if (mode === "short") Present.scroll(pane, top, 500);
-    else if (mode === "pulse") withClass("pr-pulse", 3300);
-    else Present.scroll(pane, top, 2200);
+  function methodTo(n, i, after) { // BM25 or attention: the method's paragraphs, then its chosen paragraph, dimmed on the way
+    showMethod(n, () => { S.pickedChunk = i; S.drawChunks(); dimFor(1300); jumpTo(i); if (after) after(); });
   }
   // Marks the keyword BM25 matched inside the BM25 paragraph, once the document has drawn it.
   function markKeyword(tries = 0) {
@@ -1235,11 +1199,9 @@
       { done: () => !!main(), go: () => verticalPage() }, // "Review large documents with AI"
       { done: () => S.upto >= AT.question, go: () => reveal("question") }, // "Continue to Questions"
       { done: () => S.upto >= AT.chunks, go: () => (S.q === PR.q && S.pending ? goOn() : choose(PR.q, false, true)) }, // the cybercrime question, then "Test Evidence Retrieval methods"
-      { done: sub(1), go: at(1, fullScroll) },
-      { done: sub(2), go: at(2, () => setArm("bm25")) },
-      { done: sub(3), go: at(3, () => { prPick(PR.bm25); markKeyword(); }) }, // the paragraph, with "Council of Europe" marked
-      { done: sub(4), go: at(4, () => { unmarkBm25(); setArm("attn"); }) },
-      { done: sub(5), go: at(5, () => prPick(PR.attn)) },
+      { done: sub(1), go: at(1, fullScroll) }, // Full context
+      { done: sub(2), go: at(2, () => methodTo("bm25", PR.bm25, markKeyword)) }, // BM25, its paragraph with "Council of Europe" marked
+      { done: sub(3), go: at(3, () => { unmarkBm25(); methodTo("attn", PR.attn); }) }, // attention retrieval, the BM25 marks cleared first
       { done: () => S.upto >= AT.facts, go: () => reveal("facts") }, // "Compare how each method did"
       { done: () => !!document.querySelector(".lc-ov.open") || S.streamed.has(`attn:${S.q}`), go: openOverall }, // "Overall Results"
       { done: () => S.streamed.has(`attn:${S.q}`), go: generateAnswer }, // the attention retrieval model's response

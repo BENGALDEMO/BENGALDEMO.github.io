@@ -349,7 +349,7 @@
     const rows = body.querySelector(".home-passage");
     S.investigated.add(id);
     rows.replaceWith(badgeHead(Home.sentences(ctxFor(), S.checks, { says: null, minis: false, current: id, onPick: (x) => Kit.go({ s: x }), flagged: S.flagged, tint: true, badge: () => true })));
-    if (slow) Present.later(() => { if (body.isConnected) play(body, true); }, 500); else play(body);
+    if (slow) Present.later(() => { if (body.isConnected) play(body, true); }, Present.instant() ? 0 : 500); else play(body);
   }
   // Plays the picked sentence's animation again (the replay button, or a newly clicked sentence).
   function replay() {
@@ -372,6 +372,7 @@
     if (slow) Present.scroll(m, top, 1000); else m.scrollTo({ top, behavior: "smooth" }); // the presentation version glides down a little slower
     Present.later(() => {
       if (!body.isConnected || !cx.isConnected) return;
+      if (slow) showChains(); // the presentation version: the chains' deliberation follows the pipeline
       bar.classList.remove("v-hold");
       const full = lines();
       full.classList.add("v-reveal");
@@ -958,7 +959,7 @@
     return [...c.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   };
   function libraryPage() {
-    if (!lib) lib = { view: storage(LIB_KEY) || "cards", search: "", type: new Set(), topic: new Set(), region: new Set(), contested: false };
+    if (!lib) lib = { view: (matchMedia("(max-width: 760px)").matches ? null : storage(LIB_KEY)) || "cards", search: "", type: new Set(), topic: new Set(), region: new Set(), contested: false };
     history.replaceState(null, "", location.pathname);
     document.body.dataset.phase = "";
     const all = S.articles, open = (a) => () => load(a.article_id);
@@ -971,13 +972,11 @@
       h("h3", {}, "Samples"),
       h("button", { class: `tag pill contested ${lib.contested ? "on" : ""}`, onclick: () => { lib.contested = !lib.contested; libraryPage(); } },
         h("span", {}, "Interesting Articles"), h("span", { class: "n" }, all.filter((a) => a.contested).length)),
-      group("Prompt pool", "region", counts(all.map((a) => a.region))),
-      group("Topic", "topic", counts(all.flatMap((a) => a.tags.topics))),
       group("Type", "type", counts(all.map((a) => a.tags.type))),
       h("button", { class: "clear", onclick: () => { lib = { ...lib, search: "", type: new Set(), topic: new Set(), region: new Set(), contested: false }; libraryPage(); } }, "Clear filters"));
     const shelf = h("section", { class: "shelf" });
     const VIEWS = {
-      cards: (shown) => h("div", { class: "cards" }, shown.map((a) => h("button", { class: `card ${Present.is(a.article_id) ? "present" : ""}`, onclick: open(a) },
+      cards: (shown) => h("div", { class: "cards" }, shown.map((a) => h("button", { class: `card ${Present.is(a.article_id) ? "present" : ""} ${a.featured ? "featured" : ""}`, onclick: open(a) },
         articlePills(a), h("span", { class: "headline" }, a.title), h("span", { class: "meta" }, [a.outlet, fmtDate(a.published)].filter(Boolean).join(" · ")), h("span", { class: "snippet" }, a.snippet)))),
       docs: (shown) => h("div", { class: "docs" }, shown.map((a) => h("button", { class: `doc ${Present.is(a.article_id) ? "present" : ""}`, onclick: open(a) },
         h("div", { class: "page" }, a.tags.type ? pill("type", a.tags.type) : null, h("div", { class: "headline" }, a.title), h("div", { class: "snippet" }, a.snippet)),
@@ -1015,17 +1014,28 @@
   // ---------- the presentation version (kit/present.js) ----------
 
   // The sample, its prompt, and the flagged sentence the overview opens on.
-  const PR = { sample: "e286b967f85e57ef682695d5efafeca7", q: "summary", n: 50, s: "e286b967f85e57ef682695d5efafeca7_n50-0" };
-  // Under the mini pipeline: each chain's score and the first two sub-claims it reasoned with, quoted from the check.
+  const PR = { sample: "3f9256db9f12cca5a54c173831cba06f", q: "summary", n: 50, s: "3f9256db9f12cca5a54c173831cba06f_n50-2" }; // the Eid pause: "both sides" vowed to resume
+  // What each chain made of the two halves of the sentence, in plain words; the quoted phrases are the
+  //
+  const PR_SAYS = {
+    A: [["On Pakistan", "Pakistan will “immediately resume” strikes if attacked."],
+      ["On Afghanistan", "Afghanistan only said it would “respond courageously”. It “did not explicitly vow to resume operations immediately”.", "Not the same promise", "false"]],
+    B: [["On Pakistan", "Pakistan will “immediately resume” strikes if attacked."],
+      ["On Afghanistan", "Afghanistan “would respond courageously to any aggression”, read as the same promise.", "Same promise", "true"]],
+    C: [["On Pakistan", "Pakistan will “immediately resume” strikes if attacked."],
+      ["On Afghanistan", "Afghanistan “would respond courageously to any aggression”, read as the same promise.", "Same promise", "true"]],
+  };
+  // Under the mini pipeline: each chain's score, then what it found about each country.
   function prChains(c, still = false) {
-    const at = (d) => ({ style: `--d:${d}s` }), ks = Kit.chainOrder(c);
-    const claims = (k) => (((c.claims || {})[k] || {}).claims || []).slice(0, 2).map((x) => x.text);
+    const at = (d) => ({ style: `--d:${d}s` }), ks = Kit.chainOrder(c), lab = (k) => c.chain_labels[k] || k;
     return h("div", { class: `pr-chains ${still ? "still" : ""}` },
       h("h3", { ...at(0.1) }, "How the chains deliberated"),
       ks.map((k, j) => { const ch = c.chains.chains[k];
-        return h("div", { class: "pr-chead", ...at(0.3 + j * 0.15) }, h("b", {}, `Chain ${c.chain_labels[k] || k}`), h("b", { class: side(ch.p_true) }, fmt(ch.p_true))); }),
-      [0, 1].map((i) => ks.map((k, j) => { const t = claims(k)[i];
-        return t ? h("div", { class: "pr-card", ...at(0.8 + i * 0.6 + j * 0.15) }, h("div", { class: "pr-k" }, h("span", {}, `Claim ${i + 1}`)), h("p", {}, t)) : h("div"); })));
+        return h("div", { class: "pr-chead", ...at(0.3 + j * 0.15) }, h("b", {}, `Chain ${lab(k)}`), h("b", { class: side(ch.p_true) }, fmt(ch.p_true))); }),
+      [0, 1].map((i) => ks.map((k, j) => { const say = (PR_SAYS[lab(k)] || [])[i];
+        if (!say) return h("div");
+        const [head, text, tag, tone] = say;
+        return h("div", { class: "pr-card", ...at(0.7 + i * 0.7 + j * 0.15) }, h("div", { class: "pr-k" }, h("span", {}, head), tag ? h("b", { class: tone }, tag) : null), h("p", {}, text)); })));
   }
   // Slides the chains' panel down under the mini pipeline and scrolls to it.
   async function showChains() {
@@ -1033,10 +1043,7 @@
     if (S.s !== PR.s) { S.s = PR.s; S.investigated.add(PR.s); await refresh("home"); }
     const body = NODES.home && NODES.home.querySelector(".home");
     if (!body) return;
-    let el = body.querySelector(".pr-chains");
-    if (!el) { el = prChains(check(), Present.instant()); body.querySelector(".v-crux").after(el); }
-    const m = main();
-    m.scrollTo({ top: el.getBoundingClientRect().top - m.getBoundingClientRect().top + m.scrollTop - 24, behavior: "smooth" });
+    if (!body.querySelector(".pr-chains")) body.querySelector(".v-crux").after(prChains(check(), Present.instant()));
   }
   const card = (k, id) => ({ done: () => (S.prCard || 0) >= k || S.upto >= AT.compare, go: () => { S.prCard = k; if (S.ulStack) S.ulStack.goTo(id); } });
 
@@ -1049,8 +1056,7 @@
       { done: () => S.n === PR.n || S.upto >= AT.answer, go: () => choose(PR.q, PR.n) }, // 50 words
       { done: () => S.upto >= AT.answer, go: () => generate() }, // "Generate with Qwen3.5-9B base model"
       { done: () => S.upto >= AT.home, go: () => { if (Present.instant()) S.introDone = true; return reveal("home"); } }, // "Verify model output with ReCCon"
-      { done: () => !!S.picked, go: () => place(PR.s, !Present.instant()) }, // the flagged sentence: its mini pipeline plays
-      { done: () => !!S.prChains || S.upto >= AT.unlearn, go: showChains }, // the chains' reasoning slides down
+      { done: () => !!S.prChains || S.upto >= AT.unlearn, go: () => place(PR.s, true) }, // the flagged sentence: its mini pipeline plays, then the chains' deliberation slides in
       { done: () => S.upto >= AT.unlearn, go: () => reveal("unlearn") }, // "Continue to unlearning"
       card(1, "flag"), card(2, "retrain"), card(3, "model"),
       { done: () => S.upto >= AT.compare, go: () => reveal("compare") }, // "Generate new text with the unlearned model"

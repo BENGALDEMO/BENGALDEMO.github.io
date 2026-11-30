@@ -85,14 +85,15 @@
 
   // The source text has no paragraph breaks; group sentences so it reads like an article.
   function paragraphs(text) {
-    const sentences = text.split(/(?<=[.!?]["”’)]?)\s+(?=["“‘(]?[A-Z0-9])/);
     const out = [];
-    let cur = "";
-    for (const s of sentences) {
-      cur = cur ? `${cur} ${s}` : s;
-      if (cur.length > 420) { out.push(cur); cur = ""; }
+    for (const line of text.split(/\n+/).map((l) => l.trim()).filter(Boolean)) {
+      let cur = "";
+      for (const s of line.split(/(?<=[.!?]["”’)]?)\s+(?=["“‘(]?[A-Z0-9])/)) {
+        cur = cur ? `${cur} ${s}` : s;
+        if (cur.length > 420) { out.push(cur); cur = ""; }
+      }
+      if (cur) out.push(cur);
     }
-    if (cur) out.push(cur);
     return out;
   }
 

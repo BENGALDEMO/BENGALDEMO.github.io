@@ -1,7 +1,9 @@
-/* The phone layout of both demos, and the RAGTruth additions. */
+/* Additions for the static site on every screen, then the phone layout of both demos. */
 
 /* RAGTruth answers keep their line breaks, as in "Here is a summary…:" followed by the summary. */
 body:not(.lc) .v-text { white-space: pre-line; }
+/* RAGTruth has no region or date: their empty pills and fields take no room. */
+.pill:empty, .docmeta span:empty { display: none; }
 
 /* The prompt as one button: its text in the box, and a glowing search icon that generates the answer. */
 .askbox.ask-one { width: 100%; cursor: pointer; font: inherit; text-align: left; color: var(--ink); padding: 0.6rem 0.6rem 0.6rem 1.1rem; gap: 1rem;
@@ -15,95 +17,105 @@ body:not(.lc) .v-text { white-space: pre-line; }
 @keyframes ask-glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(47, 102, 208, 0.5); } 50% { box-shadow: 0 0 0 10px rgba(47, 102, 208, 0); } }
 @media (prefers-reduced-motion: reduce) { .ask-one .ask-go { animation: none; box-shadow: 0 0 0 4px rgba(47, 102, 208, 0.25); } }
 
-/* The bar's Article button is for phones only, where the article cannot sit beside the page. */
-.m-artbtn { display: none; }
+/* The article strip's toggle exists only on phones. */
+.m-arttoggle { display: none; }
 
 /* ---------- phones ---------- */
 @media (max-width: 760px) {
-  :root { font-size: 17px; }
+  :root { font-size: 14px; }
+  html, body { overflow-x: hidden; overscroll-behavior-x: none; }
+  body { max-width: 100vw; }
 
-  /* The bar: Library, Article and Start over on one line, the article chooser under them. */
-  .bar { flex-wrap: wrap; gap: 0.45rem 0.6rem; padding: 0.5rem 0.75rem; }
-  .bar .brand { white-space: normal; }
-  .bar .title.muted { white-space: normal; flex-basis: 100%; font-size: 0.85rem; }
-  .bar .title:not(.muted) { display: none; }
-  .bar .controls { margin-left: auto; }
-  .v-pickart { order: 5; flex: 1 1 100%; min-width: 0; }
-  .v-pickart-btn { width: 100%; max-width: none; justify-content: space-between; }
-  .v-pickart-pop { left: 0; right: 0; width: auto; }
-  .m-artbtn { display: inline-block; }
-  body.m-article .m-artbtn { background: var(--ink); color: #fff; border-color: var(--ink); }
-  body:has(.v-start) .m-artbtn { display: none; }
+  /* The top bar: Home and the demo's name, nothing else. */
+  .bar { flex-wrap: nowrap; gap: 0.6rem; padding: 0.4rem 0.75rem; min-height: 0; }
+  .bar .kit-back { font-size: 0.85rem; flex: none; }
+  .bar .v-libbtn, .bar .v-pickart, .bar .controls, .bar .title.muted { display: none !important; }
+  .bar .brand, .bar .title { display: block !important; font-size: 0.9rem; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  body:not(.lc) .bar > .title:not(.muted) { font-size: 0; }
+  body:not(.lc) .bar > .title:not(.muted)::after { content: "Reasoning Chain Consistency (ReCCon) Demo"; font-size: 0.9rem; }
+  .lc .bar > .brand { font-size: 0; }
+  .lc .bar > .brand::after { content: "Long Context Demo"; font-size: 0.9rem; }
 
-  /* One column: the timeline as a strip of dots along the top, the page under it. */
+  /* One column: the bar, the timeline as a strip of dots, the article strip, then the demo. */
   .v-shell, .v-shell.v-start { display: flex; flex-direction: column; position: relative; }
   .v-split, .v-rail-edge, .v-fold { display: none; }
-  .v-rail, .v-rail.folded { width: auto; flex: none; flex-direction: row; align-items: flex-start; justify-content: space-between; gap: 0.2rem;
-    padding: 0.45rem 0.6rem 0.35rem; overflow-x: auto; overflow-y: hidden; border-bottom: 1px solid var(--line); }
-  /* Each phase: its name over a row of its dots (a phase of one step names itself above its dot). */
+  .v-rail, .v-rail.folded { order: 0; width: auto; flex: none; flex-direction: row; align-items: flex-start; justify-content: space-between; gap: 0.1rem;
+    padding: 0.3rem 0.5rem 0.25rem; overflow: hidden; border-bottom: 1px solid var(--line); }
   .v-phase, .v-rail.folded .v-phase { display: grid; grid-auto-flow: column; justify-content: center; width: auto; flex: none; margin-top: 0; }
-  .v-phase > .v-phase-name, .v-rail.folded .v-phase > .v-phase-name { display: block; grid-row: 1; grid-column: 1 / span 3; font-size: 0.62rem; margin-bottom: 0.25rem; white-space: nowrap; }
-  .v-step, .v-rail.folded .v-step { grid-row: 2; width: auto; padding: 0 0.45rem; gap: 0.25rem; }
+  .v-phase > .v-phase-name, .v-rail.folded .v-phase > .v-phase-name { display: block; grid-row: 1; grid-column: 1 / span 3; font-size: 0.6rem; margin-bottom: 0.15rem; white-space: nowrap; }
+  .v-step, .v-rail.folded .v-step { grid-row: 2; width: auto; padding: 0 0.35rem; gap: 0.15rem; }
+  .v-step .v-dot, .v-step::after { transform: scale(0.8); }
   .v-phase.solo .v-step { grid-row: 1 / span 2; justify-content: flex-end; }
   .v-step .v-label:not(.v-phase-name), .v-step.sub { display: none; }
-  .v-step .v-label.v-phase-name, .v-rail.folded .v-step .v-label.v-phase-name { display: block; font-size: 0.62rem; white-space: nowrap; }
+  .v-step .v-label.v-phase-name, .v-rail.folded .v-step .v-label.v-phase-name { display: block; font-size: 0.6rem; white-space: nowrap; }
   .v-step::before, .v-rail.folded .v-step::before { left: 0; right: 0; top: auto; bottom: calc(0.4rem - 1px); width: auto; height: 2px; transform: none; }
   .v-phase .v-step:first-of-type::before { left: 50%; top: auto; }
   .v-phase .v-step:last-child::before { right: 50%; bottom: calc(0.4rem - 1px); }
   .v-phase .v-step:only-of-type::before { display: none; }
 
-  .v-main { flex: 1; min-height: 0; overflow-y: auto; padding: 0.9rem 0.85rem 0; }
+  /* The article strip, always in view between the timeline and the demo: its headline, and tapping opens it. */
+  .v-shell:not(.v-start) .v-article { order: 1; display: block !important; position: relative; flex: none !important; width: auto !important; height: 2.9rem !important;
+    overflow: hidden; border-bottom: 1px solid var(--line); background: var(--paper); cursor: pointer; }
+  .v-shell:not(.v-start) .v-article .viewer { display: block !important; height: 100%; }
+  .v-shell:not(.v-start) .v-article .minimap { display: none !important; }
+  .v-shell:not(.v-start) .v-article .paper { margin: 0; padding: 0.65rem 4.6rem 0.65rem 0.85rem; box-shadow: none; border: none; min-height: 0; }
+  body:not(.m-article) .v-shell:not(.v-start) .v-article .paper > :not(h1) { display: none; }
+  .v-shell:not(.v-start) .v-article .paper h1 { font-size: 1.05rem; line-height: 1.5; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .m-arttoggle { display: block; position: absolute; top: 0.5rem; right: 0.6rem; z-index: 3; border: 1px solid var(--line); border-radius: 999px; background: var(--paper);
+    font: inherit; font-size: 0.78rem; font-weight: 650; padding: 0.2rem 0.65rem; color: var(--ink); cursor: pointer; }
+  body.m-article .v-shell:not(.v-start) .v-article { height: 58vh !important; height: 58dvh !important; overflow-y: auto; cursor: auto; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.08); }
+  body.m-article .v-shell:not(.v-start) .v-article .paper { padding: 0.75rem 0.9rem 1.5rem; }
+  body.m-article .v-shell:not(.v-start) .v-article .paper h1 { white-space: normal; font-size: 1.25rem; padding-right: 4rem; }
+  body.m-article .v-article .m-arttoggle { position: sticky; float: right; top: 0.5rem; margin: 0.5rem 0.6rem 0 0; }
+  .v-article .paper p { font-size: 0.98rem; }
+
+  /* The demo fills the width of the phone, and nothing in it is wider. */
+  .v-main { order: 2; flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 0.7rem 0.75rem 0; }
+  .v-main > .v-sec { margin-left: -0.75rem; margin-right: -0.75rem; padding-left: 0.75rem; padding-right: 0.75rem; }
   .v-tail { height: 45vh; }
   .v-desk { flex: 1; min-height: 0; }
   .v-desk .floating, .v-rail.folded ~ .v-desk .floating { left: 50%; bottom: 1.2rem; white-space: nowrap; }
+  .v-crux, .v-ua, .v-map, .v-moves, .ab-map { overflow: visible; flex: none; }
+  .v-crux > .cx-map, .v-crux > .cx-caps, .v-ua > .ua, .v-map > .home-map, .v-map > .home-sums, .ab-map > .home-map, .ab-map > .home-sums, .v-moves > .v-moveline {
+    min-width: 0 !important; width: 100% !important; max-width: 100%; height: auto; }
+  .cx-caps { font-size: 0.72rem; }
+  .home-sums .sum { font-size: 0.7rem; }
+  .nl-scale { margin: 0 1.5rem; }
 
-  /* The article, opened from the bar over the page; Article again closes it. */
-  .v-article { display: none; position: absolute; inset: 0; z-index: 20; }
-  body.m-article .v-article { display: block; }
-  .v-article .viewer { grid-template-columns: minmax(0, 1fr) !important; }
-  .v-article .minimap { display: none !important; }
-  .ask-article .paper, .paper { margin: 0.75rem; padding: 1.3rem 1.1rem 2rem; }
-  .paper h1, .ask-article .paper h1 { font-size: 1.45rem; }
+  /* The start page: the article as a page, with the button to begin. */
+  .ask-article .paper, .paper { margin: 0.6rem; padding: 1.1rem 1rem 2rem; }
+  .paper h1, .ask-article .paper h1 { font-size: 1.35rem; }
 
   /* The sections */
-  .v-title { font-size: 1.5rem; }
-  .v-tagline { font-size: 1rem; }
-  .v-head h2 { font-size: 1.3rem; }
-  .v-bubble.me { max-width: 92%; font-size: 1rem; }
+  .v-title { font-size: 1.35rem; }
+  .v-tagline { font-size: 0.95rem; }
+  .v-head h2 { font-size: 1.2rem; }
+  .v-bubble.me { max-width: 92%; font-size: 0.95rem; }
   .v-bubble.model { max-width: 100%; }
-  .v-text { font-size: 1.08rem; }
-  .v-down { width: 100%; padding: 0.75rem 1rem; font-size: 1rem; }
+  .v-text { font-size: 1rem; }
+  .v-down { width: 100%; padding: 0.65rem 1rem; font-size: 0.95rem; }
   .v-pickrow { flex-direction: column; align-items: stretch; }
+  .ask-one .ask-prompt { font-size: 1rem; }
+  .ask-one .ask-go { width: 2.4rem; height: 2.4rem; }
 
-  /* Wide pictures keep readable text and scroll sideways in their own box. */
-  /* flex: none, or a scrolling box inside the About overlay's flex column shrinks to nothing. */
-  .v-crux, .v-ua, .v-map, .v-moves, .ab-map { overflow-x: auto; overscroll-behavior-x: contain; flex: none; }
-  .ab-map { pointer-events: auto; }
-  .v-crux > .cx-map, .v-crux > .cx-caps { min-width: 600px; }
-  .v-ua > .ua { min-width: 740px; }
-  .v-map > .home-map, .v-map > .home-sums, .ab-map > .home-map, .ab-map > .home-sums { min-width: 700px; }
-  .home-sums .sum { font-size: 0.85rem; }
-  .nl-scale { margin: 0 3.4rem; }
-  .v-moves > .v-moveline { min-width: 540px; }
-  /* The scores line fits the card instead, with its labels drawn larger. */
-  .stk-cmp .lab { font-size: 16px; } .stk-cmp .needl { font-size: 15px; }
-  .stk-cmp .side, .stk-cmp .dl { font-size: 19px; } .stk-cmp .brl { font-size: 18px; }
-
-  /* The sentence rows: home.css's container queries drop the number; the score badge goes under the
-     sentence and the contested mark stays on the right (every row has the mark's cell, empty or not). */
-  .home-line, .home-line:has(.home-flag) { grid-template-columns: minmax(0, 1fr) 1.6rem; gap: 0.5rem 0.6rem; padding: 0.65rem 0.5rem; }
+  /* The sentence rows: the score badge under the sentence, the contested mark on the right. */
+  .home-line.v-bhead { display: none; }
+  .home-line, .home-line:has(.home-flag) { grid-template-columns: minmax(0, 1fr) 1.6rem; gap: 0.4rem 0.6rem; padding: 0.55rem 0.4rem; }
   .home-line > .home-n { display: none; }
   .home-line > .home-line-text { grid-column: 1; grid-row: 1; }
   .home-line > .home-badge, .home-line > span.mini { grid-column: 1; grid-row: 2; }
   .home-line > .home-flag { grid-column: 2; grid-row: 1; }
-  .home-line-text { font-size: 1rem; }
+  .home-line-text { font-size: 0.95rem; }
 
   /* The stacks: one chain per row instead of three columns. */
-  .stk-body { padding: 0.2rem 0.75rem 1.1rem; }
-  .stk-head { padding: 0.75rem 0.75rem; gap: 0.55rem; }
-  .stk-name { white-space: normal; margin-right: 0; min-width: 0; }
-  .stk-board, .jd-cards, .kq-claims { grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
+  .stk-body { padding: 0.2rem 0.6rem 1rem; }
+  .stk-head { padding: 0.65rem 0.6rem; gap: 0.5rem; }
+  .stk-name { white-space: normal; margin-right: 0; min-width: 0; font-size: 1rem; }
+  .stk-board, .jd-cards, .kq-claims { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
   .kq-crow { grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
+  .stk-cmp .lab { font-size: 16px; } .stk-cmp .needl { font-size: 15px; }
+  .stk-cmp .side, .stk-cmp .dl { font-size: 19px; } .stk-cmp .brl { font-size: 18px; }
+  .v-ulrules > div { grid-template-columns: minmax(0, 1fr) auto; }
 
   /* Key facts: each fact in full across the row, its three marks under it. */
   .lc-ftable, .lc-ftable thead, .lc-ftable tbody, .lc-ftable tfoot { display: block; }
@@ -111,9 +123,9 @@ body:not(.lc) .v-text { white-space: pre-line; }
   .lc-ftable thead th:first-child { display: none; }
   .lc-ftable thead tr { border-bottom: 2px solid var(--line); } .lc-ftable thead th { border-bottom: none; }
   .lc-ftable th, .lc-ftable td { display: block; }
-  .lc-ftable td.lc-ftext, .lc-ftable tfoot td:first-child { grid-column: 1 / -1; border-bottom: none; padding: 0.75rem 0.3rem 0.35rem; }
+  .lc-ftable td.lc-ftext, .lc-ftable tfoot td:first-child { grid-column: 1 / -1; border-bottom: none; padding: 0.7rem 0.3rem 0.3rem; }
   .lc-ftable .lc-fclip { display: block; -webkit-line-clamp: unset; -webkit-mask-image: none; mask-image: none; }
-  .lc-ftable td { padding-top: 0.35rem; padding-bottom: 0.6rem; }
+  .lc-ftable td { padding-top: 0.3rem; padding-bottom: 0.55rem; }
 
   /* Compare */
   .v-fold-head { flex-wrap: wrap; row-gap: 0.35rem; }
@@ -123,10 +135,15 @@ body:not(.lc) .v-text { white-space: pre-line; }
   .overlay { padding: 0.5rem; }
   .about { padding: 0.9rem 0.9rem 0.8rem; }
 
-  /* The library */
-  .filters { max-height: 30vh; }
-  .shelf { padding: 1rem 0.85rem 2rem; }
-  .shelf-head { flex-wrap: wrap; gap: 0.6rem; }
-  .cards { grid-template-columns: minmax(0, 1fr); }
-  .docs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem 0.9rem; }
+  /* The library: a short list of cards, each its tags and headline. */
+  .library { display: block; overflow-y: auto; }
+  .library .filters, .shelf-head { display: none; }
+  .shelf { padding: 0.9rem 0.75rem 2rem; overflow: visible; }
+  body:not(.lc) .shelf::before { content: "Interesting articles"; display: block; font-weight: 700; font-size: 1.1rem; margin: 0 0 0.7rem; }
+  .lc .shelf::before { content: "Documents"; display: block; font-weight: 700; font-size: 1.1rem; margin: 0 0 0.7rem; }
+  .cards { grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
+  .cards:has(.featured) .card:not(.featured) { display: none; }
+  .card { padding: 0.75rem 0.85rem; gap: 0.35rem; }
+  .card .meta, .card .snippet, .card .pill.contested { display: none; }
+  .card .headline { font-size: 1rem; }
 }
