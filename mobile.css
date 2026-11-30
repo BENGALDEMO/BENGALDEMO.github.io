@@ -1,0 +1,110 @@
+/* The phone layout of both demos, and the RAGTruth additions. */
+
+/* RAGTruth answers keep their line breaks, as in "Here is a summary…:" followed by the summary. */
+body:not(.lc) .v-text { white-space: pre-line; }
+
+/* The bar's Article button is for phones only, where the article cannot sit beside the page. */
+.m-artbtn { display: none; }
+
+/* ---------- phones ---------- */
+@media (max-width: 760px) {
+  :root { font-size: 17px; }
+
+  /* The bar: Library, Article and Start over on one line, the article chooser under them. */
+  .bar { flex-wrap: wrap; gap: 0.45rem 0.6rem; padding: 0.5rem 0.75rem; }
+  .bar .brand { white-space: normal; }
+  .bar .title.muted { white-space: normal; flex-basis: 100%; font-size: 0.85rem; }
+  .bar .title:not(.muted) { display: none; }
+  .bar .controls { margin-left: auto; }
+  .v-pickart { order: 5; flex: 1 1 100%; min-width: 0; }
+  .v-pickart-btn { width: 100%; max-width: none; justify-content: space-between; }
+  .v-pickart-pop { left: 0; right: 0; width: auto; }
+  .m-artbtn { display: inline-block; }
+  body.m-article .m-artbtn { background: var(--ink); color: #fff; border-color: var(--ink); }
+  body:has(.v-start) .m-artbtn { display: none; }
+
+  /* One column: the timeline as a strip of dots along the top, the page under it. */
+  .v-shell, .v-shell.v-start { display: flex; flex-direction: column; position: relative; }
+  .v-split, .v-rail-edge, .v-fold { display: none; }
+  .v-rail, .v-rail.folded { width: auto; flex: none; flex-direction: row; align-items: flex-start; justify-content: space-between; gap: 0.2rem;
+    padding: 0.45rem 0.6rem 0.35rem; overflow-x: auto; overflow-y: hidden; border-bottom: 1px solid var(--line); }
+  /* Each phase: its name over a row of its dots (a phase of one step names itself above its dot). */
+  .v-phase, .v-rail.folded .v-phase { display: grid; grid-auto-flow: column; justify-content: center; width: auto; flex: none; margin-top: 0; }
+  .v-phase > .v-phase-name, .v-rail.folded .v-phase > .v-phase-name { display: block; grid-row: 1; grid-column: 1 / span 3; font-size: 0.62rem; margin-bottom: 0.25rem; white-space: nowrap; }
+  .v-step, .v-rail.folded .v-step { grid-row: 2; width: auto; padding: 0 0.45rem; gap: 0.25rem; }
+  .v-phase.solo .v-step { grid-row: 1 / span 2; justify-content: flex-end; }
+  .v-step .v-label:not(.v-phase-name), .v-step.sub { display: none; }
+  .v-step .v-label.v-phase-name, .v-rail.folded .v-step .v-label.v-phase-name { display: block; font-size: 0.62rem; white-space: nowrap; }
+  .v-step::before, .v-rail.folded .v-step::before { left: 0; right: 0; top: auto; bottom: calc(0.4rem - 1px); width: auto; height: 2px; transform: none; }
+  .v-phase .v-step:first-of-type::before { left: 50%; top: auto; }
+  .v-phase .v-step:last-child::before { right: 50%; bottom: calc(0.4rem - 1px); }
+  .v-phase .v-step:only-of-type::before { display: none; }
+
+  .v-main { flex: 1; min-height: 0; overflow-y: auto; padding: 0.9rem 0.85rem 0; }
+  .v-tail { height: 45vh; }
+  .v-desk { flex: 1; min-height: 0; }
+  .v-desk .floating, .v-rail.folded ~ .v-desk .floating { left: 50%; bottom: 1.2rem; white-space: nowrap; }
+
+  /* The article, opened from the bar over the page; Article again closes it. */
+  .v-article { display: none; position: absolute; inset: 0; z-index: 20; }
+  body.m-article .v-article { display: block; }
+  .v-article .viewer { grid-template-columns: minmax(0, 1fr) !important; }
+  .v-article .minimap { display: none !important; }
+  .ask-article .paper, .paper { margin: 0.75rem; padding: 1.3rem 1.1rem 2rem; }
+  .paper h1, .ask-article .paper h1 { font-size: 1.45rem; }
+
+  /* The sections */
+  .v-title { font-size: 1.5rem; }
+  .v-tagline { font-size: 1rem; }
+  .v-head h2 { font-size: 1.3rem; }
+  .v-bubble.me { max-width: 92%; font-size: 1rem; }
+  .v-bubble.model { max-width: 100%; }
+  .v-text { font-size: 1.08rem; }
+  .v-down { width: 100%; padding: 0.75rem 1rem; font-size: 1rem; }
+  .v-pickrow { flex-direction: column; align-items: stretch; }
+
+  /* Wide pictures keep readable text and scroll sideways in their own box. */
+  /* flex: none, or a scrolling box inside the About overlay's flex column shrinks to nothing. */
+  .v-crux, .v-ua, .v-map, .v-moves, .ab-map { overflow-x: auto; overscroll-behavior-x: contain; flex: none; }
+  .ab-map { pointer-events: auto; }
+  .v-crux > .cx-map, .v-crux > .cx-caps { min-width: 600px; }
+  .v-ua > .ua { min-width: 740px; }
+  .v-map > .home-map, .v-map > .home-sums, .ab-map > .home-map, .ab-map > .home-sums { min-width: 700px; }
+  .home-sums .sum { font-size: 0.85rem; }
+  .nl-scale { margin: 0 3.4rem; }
+  .v-moves > .v-moveline { min-width: 540px; }
+  /* The scores line fits the card instead, with its labels drawn larger. */
+  .stk-cmp .lab { font-size: 16px; } .stk-cmp .needl { font-size: 15px; }
+  .stk-cmp .side, .stk-cmp .dl { font-size: 19px; } .stk-cmp .brl { font-size: 18px; }
+
+  /* The sentence rows: home.css's container queries drop the number; the score badge goes under the
+     sentence and the contested mark stays on the right (every row has the mark's cell, empty or not). */
+  .home-line, .home-line:has(.home-flag) { grid-template-columns: minmax(0, 1fr) 1.6rem; gap: 0.5rem 0.6rem; padding: 0.65rem 0.5rem; }
+  .home-line > .home-n { display: none; }
+  .home-line > .home-line-text { grid-column: 1; grid-row: 1; }
+  .home-line > .home-badge, .home-line > span.mini { grid-column: 1; grid-row: 2; }
+  .home-line > .home-flag { grid-column: 2; grid-row: 1; }
+  .home-line-text { font-size: 1rem; }
+
+  /* The stacks: one chain per row instead of three columns. */
+  .stk-body { padding: 0.2rem 0.75rem 1.1rem; }
+  .stk-head { padding: 0.75rem 0.75rem; gap: 0.55rem; }
+  .stk-name { white-space: normal; margin-right: 0; min-width: 0; }
+  .stk-board, .jd-cards, .kq-claims { grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
+  .kq-crow { grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
+
+  /* Compare */
+  .v-fold-head { flex-wrap: wrap; row-gap: 0.35rem; }
+  .v-fold-stats { flex-wrap: wrap; gap: 0.4rem 0.8rem; margin-left: 1.3rem; order: 5; flex-basis: 100%; }
+
+  /* About overlays */
+  .overlay { padding: 0.5rem; }
+  .about { padding: 0.9rem 0.9rem 0.8rem; }
+
+  /* The library */
+  .filters { max-height: 30vh; }
+  .shelf { padding: 1rem 0.85rem 2rem; }
+  .shelf-head { flex-wrap: wrap; gap: 0.6rem; }
+  .cards { grid-template-columns: minmax(0, 1fr); }
+  .docs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem 0.9rem; }
+}

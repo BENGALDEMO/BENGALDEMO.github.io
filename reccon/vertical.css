@@ -1,0 +1,504 @@
+/* Option 9: one long page. The rail on the left and the article on the right stay put; the middle scrolls. */
+.v-shell { flex: 1; min-height: 0; display: grid; grid-template-columns: auto 0.35rem minmax(0, 1fr) 0.5rem minmax(0, var(--art, 34%)); }
+.v-shell.dragging { cursor: col-resize; user-select: none; }
+.v-shell.dragging .v-split, .v-split:hover { background: color-mix(in srgb, var(--phase) 35%, var(--line)); }
+.v-rail-edge { cursor: col-resize; background: var(--line); transition: background 0.15s; }
+.v-rail-edge:hover { background: color-mix(in srgb, var(--phase) 35%, var(--line)); }
+.v-main { padding: 1.1rem 2.6rem 0; }
+.v-article { min-width: 0; }
+.v-tail { height: 60vh; } /* room for the last section to scroll up to the top */
+
+/* Sections */
+.v-sec { padding: 1.6rem 0 1.8rem; border-top: 1px solid var(--line); animation: v-in 0.45s ease both; }
+.v-sec.still { animation: none; }
+.v-sec:first-child { border-top: none; padding-top: 0; padding-bottom: 1.2rem; }
+.v-sec[data-phase="generate"] { --phase: #2f66d0; }
+.v-sec[data-phase="label"] { --phase: #7447c9; }
+.v-sec[data-phase="train"] { --phase: #b26b0a; }
+.v-sec[data-phase="again"] { --phase: #12808e; }
+@keyframes v-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.v-title { font-size: 2rem; line-height: 1.2; margin: 0 0 0.3rem; }
+.v-tagline { margin: 0.2rem 0 0; font-size: 1.1rem; color: var(--muted); }
+
+/* The header's four pictures, each box in its phase's colour. */
+.v-strip { display: flex; align-items: flex-end; gap: 0.7rem; margin-top: 1rem; flex-wrap: wrap; }
+.v-tile { --c: #9a9aa0; display: flex; flex-direction: column; align-items: center; gap: 0.3rem; }
+.v-tile[data-phase="generate"] { --c: #2f66d0; }
+.v-tile[data-phase="label"] { --c: #7447c9; }
+.v-tile[data-phase="train"] { --c: #b26b0a; }
+.v-tile[data-phase="again"] { --c: #12808e; }
+.v-tile-label { font-size: 0.78rem; font-weight: 700; color: var(--c); white-space: nowrap; }
+.v-tile-box { width: 4.6rem; height: 4.6rem; display: grid; place-items: center; border: 2px solid var(--c); border-radius: 14px; background: color-mix(in srgb, var(--c) 9%, var(--paper)); color: var(--c); }
+.v-tile-box .icon { width: 2.9rem; height: 2.9rem; }
+.v-tile-box .icon.wide { width: 4.17rem; }
+.v-strip-arrow { color: #b5b5ba; font-size: 1.3rem; padding-bottom: 1.45rem; }
+.v-head h2 { font-size: 1.6rem; margin: 0 0 0.3rem; }
+.v-head { margin-bottom: 0.9rem; }
+.v-head .lead { color: var(--muted); margin: 0.3rem 0 0; font-size: 1.05rem; }
+
+/* The wide button down to the next section, black like the starting page's "Review article with AI". */
+/* It floats: while its section is on screen it rides along the bottom of the page. */
+.v-down { position: sticky; bottom: 1.4rem; z-index: 4; display: flex; align-items: center; justify-content: center; gap: 0.8rem; width: min(34rem, 100%); margin: 1.4rem auto 0; padding: 0.8rem 1.8rem;
+  background: var(--ink); color: #fff; border: none; border-radius: 999px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22); font-size: 1.05rem; font-weight: 600; cursor: pointer; transition: background 0.15s; }
+.v-down:hover { background: #000; }
+.v-down .glyph { font-size: 1.35rem; line-height: 1; animation: v-bob 1.8s ease-in-out infinite; }
+@keyframes v-bob { 50% { transform: translateY(3px); } }
+
+/* The question list stays open; the picked question opens in place. */
+.v-sugs { padding-bottom: 0.4rem; }
+.v-sugs li { cursor: pointer; }
+.v-sugs li.picked { background: color-mix(in srgb, var(--phase) 8%, white); }
+.v-sugs li.picked .v-q { font-weight: 600; }
+.v-chosen { padding: 0.7rem 0 0.2rem; cursor: default; }
+.v-chosen .limits { max-width: 30rem; }
+.v-chosen .limits button { border-radius: 10px; background: var(--paper); }
+.v-chosen .limits button.on { border-color: var(--phase); background: var(--phase); color: #fff; }
+.v-chosen .v-down { margin-top: 0.8rem; }
+.v-sec .chains { margin-top: 0.4rem; }
+
+/* The rail: phase names, then each step's name above its dot, joined by a line. */
+.v-rail { width: 7.8rem; overflow-y: auto; background: var(--bg); padding: 0.8rem 0.6rem 2rem; display: flex; flex-direction: column; align-items: center; transition: width 0.25s ease; }
+.v-rail.folded { width: 2.6rem; padding-left: 0; padding-right: 0; }
+.v-fold { align-self: flex-end; border: none; padding: 0.1rem 0.4rem; color: var(--muted); font-size: 1rem; }
+.v-rail.folded .v-fold { align-self: center; }
+.v-phase { --c: #9a9aa0; display: flex; flex-direction: column; align-items: center; width: 100%; margin-top: 0.9rem; }
+.v-phase[data-phase="generate"] { --c: #2f66d0; }
+.v-phase[data-phase="label"] { --c: #7447c9; }
+.v-phase[data-phase="train"] { --c: #b26b0a; }
+.v-phase[data-phase="again"] { --c: #12808e; }
+.v-phase-name { font-size: 0.72rem; font-weight: 700; color: var(--c); text-align: center; line-height: 1.25; margin-bottom: 0.5rem; }
+.v-step { border: none; padding: 0.15rem 0 0.55rem; display: flex; flex-direction: column; align-items: center; gap: 0.25rem; font-size: 0.78rem; color: var(--muted); position: relative; width: 100%; }
+.v-step .v-label { line-height: 1.2; text-align: center; background: var(--bg); position: relative; z-index: 1; padding: 0 0.15rem; }
+.v-step .dot { width: 0.8rem; height: 0.8rem; border-radius: 50%; border: 2px solid #c7c7cc; background: var(--bg); position: relative; z-index: 1; }
+.v-step::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; transform: translateX(-50%); background: #e0e0e4; }
+.v-phase .v-step:first-of-type::before { top: 50%; }
+.v-phase .v-step:last-child::before { bottom: calc(100% - 1.5rem); }
+.v-step.done { color: var(--ink); }
+.v-step.done .dot { border-color: var(--c); background: var(--c); }
+.v-step.current { color: var(--ink); font-weight: 600; }
+.v-step.current .dot { border-color: var(--c); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 22%, transparent); }
+.v-step:disabled { color: #c0c0c5; }
+.v-rail.folded .v-label, .v-rail.folded .v-phase-name { display: none; }
+.v-rail.folded .v-step { padding: 0.35rem 0; }
+.v-rail.folded .v-step::before { top: 0; bottom: 0; }
+.v-rail.folded .v-phase { margin-top: 0.6rem; }
+
+/* The starting page: the rail on the left, the article as a document. */
+.v-start { grid-template-columns: auto 0.35rem minmax(0, 1fr); }
+.v-desk { position: relative; }
+.v-desk .floating { left: calc(50% + 4.1rem); } /* centred over the article, not the window */
+.v-rail.folded ~ .v-desk .floating { left: calc(50% + 1.5rem); }
+
+/* ---------- the answer's three looks, each shared by the opened question and the answer ---------- */
+.v-looks { display: flex; align-items: center; gap: 0.3rem; font-size: 0.8rem; white-space: nowrap; }
+.v-looks .muted { margin-right: 0.3rem; }
+.v-looks button { font-size: 0.78rem; padding: 0.25rem 0.6rem; }
+.v-looks button.on { border-color: var(--ink); font-weight: 600; }
+.v-panel { background: color-mix(in srgb, var(--phase) 8%, white); border-radius: 10px; padding: 0.4rem 1.1rem 0.6rem; }
+.v-text { font-size: 1.25rem; line-height: 1.7; margin: 0; }
+.v-lab { display: inline-block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; color: var(--phase); background: var(--paper); border-radius: 999px; padding: 0.1rem 0.6rem; margin-bottom: 0.45rem; }
+.v-pill { margin-left: auto; flex: none; font-size: 0.78rem; font-weight: 600; color: var(--phase); background: color-mix(in srgb, var(--phase) 10%, white); border-radius: 999px; padding: 0.1rem 0.6rem; }
+.v-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.4rem 0 0.8rem; }
+.v-chip { font-size: 0.88rem; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 0.3rem 0.65rem; }
+.v-chip span { color: var(--muted); margin-right: 0.4rem; }
+
+/* 1. Tinted ruled panel: labelled rows with tinted rules. */
+.v-rows { width: 100%; border-collapse: collapse; }
+.v-rows th { text-align: left; vertical-align: top; width: 8.5rem; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); padding: 0.75rem 1rem 0.6rem 0; }
+.v-rows td { padding: 0.55rem 0; font-size: 1rem; }
+.v-rows tr + tr { border-top: 1px solid color-mix(in srgb, var(--phase) 18%, white); }
+.v-rows tr.out th { color: #2f66d0; }
+.v-chosen.look1 { padding-top: 0.3rem; }
+.v-chosen.look1 .v-rows th { padding-top: 0.85rem; }
+.v-chosen.look1 .limits { max-width: 26rem; }
+
+/* 2. Continuation: the question as the ask box showed it, then chips and the output. */
+.v-asked { display: flex; align-items: center; gap: 0.7rem; font-size: 1.1rem; background: var(--paper); border: 2px solid var(--line); border-radius: 14px; padding: 0.7rem 1rem; margin-bottom: 0.6rem; }
+.v-ans.look2 .v-panel { padding: 0.7rem 1.1rem 1rem; }
+.v-chosen.look2 .v-chips { margin: 0.7rem 0 0; }
+
+/* 3. Thread: the question as the viewer's message, the answer as the model's reply. */
+.v-ans.look3 { display: flex; flex-direction: column; gap: 0.7rem; }
+.v-bubble { border-radius: 14px; padding: 0.75rem 1.1rem; }
+.v-bubble.me { align-self: flex-end; max-width: 80%; display: flex; gap: 0.8rem; align-items: center; font-size: 1.05rem; background: var(--paper); border: 2px solid var(--line); border-bottom-right-radius: 4px; }
+.v-bubble.model { align-self: flex-start; max-width: 94%; background: color-mix(in srgb, var(--phase) 8%, white); border-bottom-left-radius: 4px; padding: 0.9rem 1.2rem 0.8rem; }
+.v-foot { font-size: 0.88rem; margin-top: 0.7rem; padding-top: 0.5rem; border-top: 1px solid color-mix(in srgb, var(--phase) 18%, white); }
+.v-chosen.look3 .v-foot { border-top: none; padding-top: 0; margin-top: 0.6rem; }
+
+/* ---------- the overview's introduction ---------- */
+.v-para { margin: 0.4rem 0 0; }
+.v-splitting .home-line { border-color: transparent; }
+.home-lines .home-line { transition: border-color 0.5s ease, background 0.2s; }
+.v-intro .home-n, .v-splitting .home-n { opacity: 0; transform: scale(0.6); transition: opacity 0.3s ease, transform 0.3s ease; }
+.home-n.shown { opacity: 1 !important; transform: none !important; }
+.v-pick { display: inline-flex; align-items: center; gap: 0.6rem; margin: 0 0 0.6rem; padding: 0.5rem 1.1rem; border-radius: 999px; background: var(--ink); color: #fff; font-weight: 600; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18); animation: v-in 0.35s ease both; }
+.v-pick .glyph { animation: v-bob 1.8s ease-in-out infinite; }
+.v-picking .home-line:not(.unchecked) { animation: v-glow 2.2s ease-in-out infinite; }
+.v-picking .home-line:not(.unchecked):not(.tint):hover { animation: none; background: color-mix(in srgb, var(--phase) 10%, white); }
+/* rows tinted by their verdict stay in that colour while being picked: a deeper shade on hover */
+.v-picking .home-line.tint-true:hover { background: color-mix(in srgb, var(--true) 14%, white); }
+.v-picking .home-line.tint-false:hover { background: color-mix(in srgb, var(--false) 14%, white); }
+@keyframes v-glow { 50% { background: color-mix(in srgb, var(--phase) 6%, white); } }
+.v-map { margin-top: 1.4rem; scroll-margin-top: 1rem; }
+/* After the map has played: the small maps and the line above the rows fade in. */
+.v-reveal .mini, .v-reveal .home-says { animation: home-in 0.6s ease both; }
+/* The picked row turns purple over a moment before the page moves on. */
+.home-lines .home-line { transition: border-color 0.5s ease, background 0.3s ease; }
+.home-lines .home-line .home-n { transition: border-color 0.3s ease, color 0.3s ease, opacity 0.3s ease, transform 0.3s ease; }
+.v-pick.v-gone { opacity: 0; transition: opacity 0.25s ease; }
+.bar .v-libbtn { font-size: 0.85rem; padding: 0.25rem 0.7rem; }
+
+/* Once a sentence is marked, the prompt above the rows becomes the button that moves on. */
+button.v-pick.go { border: none; cursor: pointer; font: inherit; font-weight: 600; gap: 0.7rem; padding: 0.6rem 1.4rem; background: var(--phase); }
+button.v-pick.go:hover { filter: brightness(1.08); }
+
+/* The stacks' own dots under Reasoning on the rail: smaller, and folded away while the stacks are far off. */
+.v-step.sub { padding: 0 0 0.35rem; font-size: 0.68rem; }
+.v-step.sub .dot { width: 0.5rem; height: 0.5rem; border-width: 1.5px; }
+.v-step.sub .v-label { color: var(--muted); }
+.v-step.sub.current .v-label { color: var(--ink); }
+.v-step.sub.folded-away { display: none; }
+
+/* the answer written out as if generated */
+.v-gen { color: var(--muted); font-style: italic; }
+.v-gen::after { content: "…"; animation: v-dots 1s steps(4) infinite; display: inline-block; width: 1em; overflow: hidden; vertical-align: bottom; }
+@keyframes v-dots { from { width: 0; } to { width: 1em; } }
+@keyframes v-blink { 50% { opacity: 0; } }
+.v-wait { visibility: hidden; }
+
+/* unlearning and generating again (stand-in data) */
+.v-dummy { font-size: 0.9rem; color: #7a4a06; background: color-mix(in srgb, #b26b0a 8%, white); border: 1px dashed color-mix(in srgb, #b26b0a 45%, white); border-radius: 8px; padding: 0.55rem 0.8rem; margin: 0 0 1rem; }
+.v-train { display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; margin: 1.2rem 0 0.4rem; }
+.v-tstep { display: flex; flex-direction: column; padding: 0.7rem 1rem; border-radius: 10px; border: 1.5px solid color-mix(in srgb, var(--phase) 35%, var(--line)); background: var(--paper); min-width: 9rem; }
+.v-tstep b { font-size: 1.15rem; }
+.v-tstep span { font-size: 0.85rem; color: var(--muted); }
+.v-tstep.on { background: color-mix(in srgb, var(--phase) 8%, white); }
+.v-tarrow { color: #b5b5ba; font-size: 1.3rem; }
+.v-recheck { margin-top: 1.4rem; }
+.v-recheck h3, .v-cmph { margin: 0 0 0.5rem; }
+.v-cmph { margin-top: 1.6rem; }
+.v-cmp { border-collapse: collapse; font-variant-numeric: tabular-nums; min-width: 26rem; }
+.v-cmp th, .v-cmp td { text-align: left; padding: 0.5rem 1.4rem 0.5rem 0; border-bottom: 1px solid var(--line); }
+.v-cmp thead th { font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.v-cmp td { font-size: 1.1rem; }
+.v-recheck.v-wait, .v-cmp.v-wait { visibility: visible; opacity: 0; }
+.v-recheck, .v-cmp { transition: opacity 0.6s ease; }
+
+/* ReCCon again: the base (purple) and unlearned (orange) scores per sentence, joined by a line */
+.v-sbkey { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.6rem; font-size: 0.85rem; }
+.v-sbrows { display: flex; flex-direction: column; gap: 0.4rem; }
+.v-sbrow { display: grid; grid-template-columns: 3rem minmax(0, 1fr) auto; gap: 1rem; align-items: center; padding: 0.6rem; border-radius: 8px; background: #f7f7f9; }
+.v-sbrow p { margin: 0; line-height: 1.5; }
+.v-sbpair { display: flex; align-items: center; }
+.v-sb { display: inline-flex; border: 2px solid; border-radius: 9px; overflow: hidden; background: var(--paper); font-variant-numeric: tabular-nums; }
+.v-sb b { padding: 0.25rem 0.55rem; color: #fff; }
+.v-sb span { padding: 0.25rem 0.6rem; font-weight: 800; }
+.v-sb.base { border-color: #2f66d0; } .v-sb.base b { background: #2f66d0; }
+.v-sb.unl { border-color: #d97706; } .v-sb.unl b { background: #d97706; }
+.v-sbline { position: relative; width: 5.5rem; text-align: center; font-size: 0.78rem; font-weight: 800; color: var(--muted); padding-bottom: 0.9rem; }
+.v-sbline::after { content: ""; position: absolute; left: 0.3rem; right: 0.3rem; bottom: 0.35rem; height: 2px; background: linear-gradient(90deg, #2f66d0, #d97706); }
+.v-sbline.up { color: var(--true); } .v-sbline.down { color: var(--false); }
+
+/* the score badges fade in slowly when the sentences first split out */
+.v-intro .home-badge { opacity: 0; transition: opacity 1.4s ease; }
+.v-intro .home-badge.in { opacity: 1; }
+/* the two ways on from the sentences, each with its About link */
+.v-pickrow { display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-start; margin-bottom: 0.7rem; }
+.v-pickcol { display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem; }
+.v-pickcol .v-pick { margin: 0; }
+button.v-pick.go.unlearn { background: #d97706; }
+.v-pickcol .about-link { margin-left: 0.4rem; }
+/* About Unlearning */
+.ul-rows { display: flex; flex-direction: column; gap: 0.4rem; }
+.ul-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.5rem 0.7rem; border-radius: 8px; background: #f4f4f6; }
+.ul-row.flag { background: color-mix(in srgb, var(--false) 8%, white); }
+.about .flow-final p { margin: 0.3rem 0 0.4rem; }
+
+.v-down.purple { background: #7447c9; }
+.v-down.purple:hover { background: #5f37ad; }
+
+/* About Unlearning: each step its own box, the descriptions between them in black. */
+.ul-about { gap: 0; }
+.ul-sec { border: 1.5px solid var(--line); border-radius: 12px; padding: 0.8rem 1.1rem; background: var(--paper); }
+.ul-arrow { display: flex; flex-direction: column; align-items: center; margin: 0.45rem 0; color: #1d1d1f; font-size: 1rem; line-height: 1.25; text-align: center; }
+.ul-arrow > span { font-size: 1.2rem; color: var(--muted); }
+.ul-rc { color: #7447c9; }
+.ul-k { font-size: 0.8rem; font-weight: 700; color: #1d1d1f; margin-bottom: 0.4rem; }
+.ul-big { margin: 0; font-size: 1.15rem; font-weight: 600; text-align: center; }
+.ul-row.ok { background: color-mix(in srgb, var(--true) 9%, white); }
+.ul-row.flag { background: color-mix(in srgb, var(--false) 9%, white); }
+.ul-tgt { display: flex; flex-direction: column; gap: 0.3rem; text-align: center; }
+.ul-tgt p { margin: 0.3rem 0 0; color: #1d1d1f; }
+.ul-sec .flow-trust { margin: 0 auto; }
+.ul-box { border: 1px solid var(--line); border-radius: 10px; padding: 0.7rem 1rem; }
+.about-link.unlearn { color: #d97706; }
+.v-intro .home-line { transition: background-color 1.4s ease; }
+
+/* Unlearn: three boxes, the labels (purple), the training, and the unlearned model (orange). */
+.v-head .lead.ink { color: var(--ink); }
+.v-ulbox { border: 1.5px solid var(--line); border-radius: 12px; padding: 0.9rem 1.1rem; background: var(--paper); }
+.v-ulbox.label { border-color: color-mix(in srgb, #7447c9 45%, white); background: color-mix(in srgb, #7447c9 4%, white); }
+.v-ulbox.done { border-color: color-mix(in srgb, #d97706 50%, white); background: color-mix(in srgb, #d97706 6%, white); }
+.v-ulbox-title { font-weight: 800; font-size: 1.05rem; margin-bottom: 0.3rem; }
+.v-ulbox.label .v-ulbox-title { color: #7447c9; } .v-ulbox.done .v-ulbox-title { color: #b45f04; }
+.v-ulbox-sub { margin: 0 0 0.6rem; line-height: 1.5; }
+.v-ularrow { text-align: center; font-size: 1.2rem; margin: 0.3rem 0; color: var(--ink); }
+.v-flist { display: flex; flex-direction: column; gap: 0.15rem; max-height: 13rem; overflow: hidden;
+  -webkit-mask-image: linear-gradient(#000 45%, transparent); mask-image: linear-gradient(#000 45%, transparent); }
+.v-frow { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: 0.6rem; font-size: 0.92rem; }
+.v-frow span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.v-fmore { font-size: 0.85rem; color: var(--muted); margin-top: 0.2rem; }
+.v-ulrules { display: flex; flex-direction: column; gap: 0.3rem; margin-bottom: 0.7rem; }
+.v-ulrules > div { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 0.6rem; }
+.v-ulex { border-top: 1px solid var(--line); padding-top: 0.6rem; }
+.v-ulex-k { font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.v-ulex p { margin: 0.25rem 0 0; line-height: 1.55; }
+.v-ulex s { text-decoration-thickness: 2px; }
+.v-ulmodel { margin: 0 0 0.3rem; display: flex; gap: 0.8rem; align-items: baseline; flex-wrap: wrap; }
+.v-ulmodel b { font-size: 1.15rem; } .v-ulmodel span { font-family: ui-monospace, Menlo, monospace; font-size: 0.85rem; color: var(--muted); }
+.v-down.cyan { background: #12808e; } .v-down.cyan:hover { background: #0e6b77; }
+
+/* Generate new text: the two outputs, one above the other, each folding shut. */
+.v-outs { display: flex; flex-direction: column; gap: 0.6rem; }
+.v-fbox { border: 1.5px solid var(--line); border-radius: 12px; background: var(--paper); }
+.v-fbox.unl { border-color: color-mix(in srgb, #d97706 45%, white); } .v-fbox.base { border-color: color-mix(in srgb, #2f66d0 40%, white); }
+.v-fold-head { display: flex; align-items: center; gap: 0.6rem; width: 100%; border: none; background: none; padding: 0.7rem 1rem; text-align: left; font: inherit; cursor: pointer; }
+.v-fold-head .muted { font-size: 0.85rem; }
+.v-fold-dot { width: 0.7rem; height: 0.7rem; border-radius: 50%; } .v-fold-dot.unl { background: #d97706; } .v-fold-dot.base { background: #2f66d0; }
+.v-fold-chev { margin-left: auto; display: grid; }
+.v-fold-chev svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: #7447c9; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.2s ease; }
+.v-fbox.open .v-fold-chev svg { transform: rotate(180deg); }
+.v-fold-body { display: none; padding: 0 1rem 0.9rem; } .v-fbox.open .v-fold-body { display: block; }
+.v-fold-body .v-text { margin: 0; line-height: 1.6; }
+.v-fold-body .v-text { color: var(--ink); }
+
+/* Generate new text: both answers tinted by sentence, and the averages on one line. */
+.v-fold-stats { display: flex; gap: 1rem; font-size: 0.9rem; margin-left: 0.6rem; }
+.v-fold-stats .true { color: var(--true); } .v-fold-stats .false { color: var(--false); }
+.v-t { border-radius: 4px; padding: 0.05rem 0.15rem; box-decoration-break: clone; -webkit-box-decoration-break: clone; transition: background-color 1s ease; }
+.v-t.true { background: color-mix(in srgb, var(--true) 13%, white); color: var(--ink); } .v-t.false { background: color-mix(in srgb, var(--false) 15%, white); color: var(--ink); }
+.v-moves { margin-top: 1.4rem; transition: opacity 0.8s ease; } .v-moves.v-wait { visibility: visible; opacity: 0; }
+.v-moves h3 { margin: 0 0 0.4rem; }
+.v-moveline { width: 100%; display: block; font-family: -apple-system, system-ui, sans-serif; overflow: visible; }
+.v-moveline .axis { stroke: #d4d4d8; stroke-width: 6; stroke-linecap: round; } .v-moveline .mid { stroke: #b5b5ba; stroke-width: 2; }
+.v-moveline .end { font-size: 17px; font-weight: 800; } .v-moveline .end.f { fill: var(--false); } .v-moveline .end.t { fill: var(--true); }
+.v-moveline .tk { stroke-width: 3; opacity: 0.45; } .v-moveline .tk.base { stroke: #2f66d0; } .v-moveline .tk.unl { stroke: #d97706; }
+.v-moveline .avg { stroke: #fff; stroke-width: 3; } .v-moveline .avg.base { fill: #2f66d0; } .v-moveline .avg.unl { fill: #d97706; }
+.v-moveline .albl { font-size: 16px; font-weight: 800; } .v-moveline .albl.base { fill: #2f66d0; } .v-moveline .albl.unl { fill: #d97706; }
+.v-moveline .move { fill: none; stroke: var(--ink); stroke-width: 2; }
+
+/* Section titles: the first word in its phase's colour. */
+.v-hgen { color: #2f66d0; } .v-hunl { color: #d97706; } .v-hagain { color: #12808e; }
+
+/* The totals above each answer, boxed. */
+.v-stat { border: 1.5px solid var(--line); border-radius: 8px; padding: 0.15rem 0.55rem; background: var(--paper); font-size: 0.88rem; color: var(--ink); }
+.v-fold-stats:empty { display: none; }
+.v-t { transition: background-color 1.2s ease; }
+
+/* The before-and-after line plays: ticks fade in, the unlearned average slides, the arrow appears last. */
+.v-moveline .tk { opacity: 0; transition: opacity 0.6s ease; } .v-moveline.on .tk { opacity: 0.45; }
+.v-moveline .avg, .v-moveline .albl { opacity: 0; transition: opacity 0.5s ease; } .v-moveline.on .avg, .v-moveline.on .albl { opacity: 1; }
+.v-moveline .late { opacity: 0; transition: opacity 0.6s ease; } .v-moveline.done .late { opacity: 1; }
+
+/* ReCCon's verdict line, in the same sizes and weights as the before-and-after line. */
+.home .nl-track { height: 6px; top: 72px; }
+.home .nl-dot { width: 18px; height: 18px; }
+.home .nl-text { font-size: 16px; font-weight: 800; }
+.home .nl-mark.mean .nl-text { font-size: 15px; font-weight: 700; }
+.home .nl-mark.mean .nl-dot { width: 14px; height: 14px; }
+.home .nl-side { font-size: 17px; top: 64px; }
+.home .nl-end { font-size: 13px; }
+.v-down.orange { background: #d97706; } .v-down.orange:hover { background: #b45f04; }
+
+/* Generate new text: the prompt both models answered. */
+.v-prompt { border: 1.5px solid var(--line); border-radius: 12px; padding: 0.6rem 1rem; background: var(--paper); margin-bottom: 0.6rem; }
+.v-prompt-k { font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.v-prompt p { margin: 0.15rem 0 0; }
+.v-t { transition-duration: 0.6s; }
+
+/* The unlearning animation. */
+.v-ua { margin: 0.4rem 0 1rem; }
+.ua { width: 100%; display: block; font-family: -apple-system, system-ui, sans-serif; }
+.ua-part { cursor: pointer; opacity: 0; animation: ua-in 0.4s ease forwards; animation-delay: var(--d); }
+.ua-panel { fill: var(--paper); stroke: var(--line); stroke-width: 1.5; transition: stroke 0.2s; }
+.ua-part:hover .ua-panel { stroke: #d97706; }
+.ua-head { font-size: 16px; font-weight: 800; fill: var(--ink); }
+.ua-small { font-size: 13px; font-weight: 700; fill: var(--muted); }
+.ua-in { opacity: 0; animation: ua-in 0.4s ease forwards; animation-delay: var(--d); }
+.ua-chat { fill: #f4f5f8; stroke: var(--line); }
+.ua-user { fill: #fff; stroke: #d4d4d8; }
+.ua-bar { fill: #cfe0fb; opacity: 0; }
+.ua-bar.t { animation: ua-in 0.4s ease var(--d) forwards, ua-tint-t 0.6s ease var(--t) forwards; }
+.ua-bar.f { animation: ua-in 0.4s ease var(--d) forwards, ua-tint-f 0.6s ease var(--t) forwards; }
+.ua-bar.plain { animation: ua-in 0.4s ease var(--d) forwards; }
+.ua-ledger { fill: color-mix(in srgb, #b3261e 4%, white); stroke: color-mix(in srgb, #b3261e 30%, white); }
+.ua-red { fill: color-mix(in srgb, #b3261e 60%, white); }
+.ua-score { font-size: 13px; font-weight: 800; fill: #b3261e; font-variant-numeric: tabular-nums; }
+.ua-float { opacity: 0; animation: ua-float 1s cubic-bezier(0.3, 0.7, 0.2, 1) forwards; animation-delay: var(--d); }
+.ua-w { fill: var(--a); opacity: 0; animation: ua-in 0.3s ease var(--d) forwards, ua-w 0.55s ease-in-out var(--t) 3 alternate forwards; }
+.ua-model { fill: color-mix(in srgb, #d97706 10%, white); stroke: #d97706; stroke-width: 2; }
+.ua-mname { font-size: 14px; font-weight: 800; fill: #b45f04; }
+.ua-arrow { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+@keyframes ua-in { to { opacity: 1; } }
+@keyframes ua-tint-t { from { fill: #cfe0fb; } to { fill: #74b392; } }
+@keyframes ua-tint-f { from { fill: #cfe0fb; } to { fill: #d97c76; } }
+@keyframes ua-float { 0% { opacity: 0; transform: translate(0, 0); } 20% { opacity: 1; transform: translate(0, 0); } 100% { opacity: 1; transform: translate(var(--dx), var(--dy)); } }
+@keyframes ua-w { from { fill: var(--a); } to { fill: var(--b); } }
+.ua.still *, .ua.still .ua-part { animation-duration: 0.01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+.ua.still .ua-w { fill: var(--b); }
+.ua.still .ua-bar.t { fill: #74b392; } .ua.still .ua-bar.f { fill: #d97c76; }
+@media (prefers-reduced-motion: reduce) { .ua * { animation-duration: 0.01s !important; animation-delay: 0s !important; } }
+/* A one-step phase: its name sits on the step, in the phase's colour, even before the step is reached. */
+.v-phase.solo .v-step .v-label.v-phase-name { margin-bottom: 0; color: var(--c); }
+.v-phase.solo .v-step::before { display: none; }
+
+/* The rewind button at the top right of each animated section. */
+.v-head { position: relative; }
+.v-rewind { position: absolute; right: 0; top: 0.2rem; width: 1.7rem; height: 1.7rem; padding: 0; display: grid; place-items: center; border: 1.5px solid var(--line); border-radius: 7px; background: var(--paper); cursor: pointer; }
+.v-rewind svg { width: 1rem; height: 1rem; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.v-rewind:hover { border-color: var(--muted); } .v-rewind:hover svg { stroke: var(--ink); }
+.v-sec .v-head h2 { padding-right: 2.4rem; }
+
+/* Unlearn cards: an open card drops its summary chip, which its body repeats. */
+.v-ulstk .stk-card.open .stk-line { display: none; }
+.v-flist.all { max-height: 18rem; overflow-y: auto; -webkit-mask-image: none; mask-image: none; padding-right: 0.4rem; }
+button.v-fmore { border: none; background: none; padding: 0; font: inherit; font-size: 0.9rem; color: #7447c9; cursor: pointer; margin-top: 0.3rem; }
+button.v-fmore:hover { text-decoration: underline; }
+
+/* The rewind button's icon (Lucide rotate-ccw), the chevrons of the unlearning cards and the Generate cards. */
+.v-rewind svg { width: 0.95rem; height: 0.95rem; stroke-width: 2.2; }
+.v-ulstk .stk-chev2 { stroke: #d97706; }
+.v-sec[data-phase="again"] .v-fold-chev svg { stroke: #12808e; }
+
+/* The searchable article chooser. */
+.v-pickart { position: relative; }
+.v-pickart-btn { display: inline-flex; align-items: center; gap: 0.5rem; max-width: 28rem; text-align: left; }
+.v-pickart-btn span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.v-pickart-pop { position: absolute; right: 0; top: calc(100% + 0.35rem); z-index: 50; width: min(34rem, 90vw); background: var(--paper); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.14); padding: 0.5rem; }
+.v-pickart-q { width: 100%; box-sizing: border-box; padding: 0.45rem 0.6rem; border: 1px solid var(--line); border-radius: 7px; font: inherit; margin-bottom: 0.4rem; }
+.v-pickart-list { max-height: 60vh; overflow-y: auto; display: flex; flex-direction: column; }
+.v-pickart-list button { border: none; text-align: left; padding: 0.4rem 0.55rem; border-radius: 6px; font-size: 0.9rem; background: none; }
+.v-pickart-list button:hover, .v-pickart-list button.on { background: #f0f1f4; } .v-pickart-list button.on { font-weight: 700; }
+
+/* ReCCon's crux, as a small pipeline map: the chains, their credibility, the credible taking over, the verdict. */
+.v-crux { margin: 1.2rem 0 0.8rem; scroll-margin-top: 1rem; }
+.cx-map { width: 100%; display: block; overflow: visible; font-family: -apple-system, system-ui, sans-serif; }
+.cx-in { opacity: 0; animation: cx-in 0.5s ease forwards; animation-delay: var(--d); }
+.cx-draw { stroke-dasharray: 600; stroke-dashoffset: 600; animation: cx-draw 0.9s ease forwards; animation-delay: var(--d); }
+.cx-growx { transform-box: fill-box; transform-origin: left center; animation: cx-sx 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; animation-delay: var(--d); }
+@keyframes cx-in { to { opacity: 1; } }
+@keyframes cx-draw { to { stroke-dashoffset: 0; } }
+@keyframes cx-sx { from { transform: scaleX(0); } }
+.v-crux.still * { animation-duration: 0.01s !important; animation-delay: 0s !important; }
+@media (prefers-reduced-motion: reduce) { .v-crux * { animation-duration: 0.01s !important; animation-delay: 0s !important; } }
+.cx-map .cx-head { font-size: 13px; font-weight: 800; fill: var(--muted); text-anchor: middle; }
+.cx-map .cx-box { fill: #fff; stroke: #cfd3da; stroke-width: 1.5; transition: stroke 0.3s; }
+.cx-map .cx-box.start { stroke: #2f66d0; stroke-width: 2; }
+.cx-map .cx-box.final { stroke-width: 3; } .cx-map .cx-box.f-true { stroke: var(--true); } .cx-map .cx-box.f-false { stroke: var(--false); }
+.cx-map .cx-t { font-size: 15px; font-weight: 700; text-anchor: middle; fill: var(--ink); }
+.cx-map .cx-tl { font-size: 14px; font-weight: 700; fill: var(--ink); } .cx-map .cx-tl.small { font-size: 13px; fill: var(--muted); }
+.cx-map .cx-tr { font-size: 16px; font-weight: 800; text-anchor: end; }
+.cx-map .cx-tc { font-size: 14px; font-weight: 800; text-anchor: middle; } .cx-map .cx-tc.small { font-size: 12px; font-weight: 600; } .cx-map .muted { fill: #8e8e94; }
+.cx-map .cx-big { font-size: 28px; font-weight: 800; text-anchor: middle; }
+.cx-map .true { fill: var(--true); } .cx-map .false { fill: var(--false); }
+.cx-map .cx-pipe { fill: none; stroke: #b9b3d6; stroke-width: 2; stroke-linecap: round; }
+.cx-map .cx-trk { fill: #ececf0; } .cx-map .cx-wbar { fill: #a99bd6; }
+/* the most credible take over: their boxes keep their size and place, but are outlined and tinted purple and
+   their scores grow; the doubtful fade */
+.cx-map .cx-chain.lead .cx-box { animation: cx-in 0.5s ease forwards, cx-outline 0.4s ease forwards; animation-delay: var(--d), 2.9s; }
+.cx-map .cx-chain.lead .cx-tr { transform-box: fill-box; transform-origin: right center; animation: cx-in 0.5s ease forwards, cx-lead 0.6s cubic-bezier(0.3, 0.7, 0.3, 1.4) forwards; animation-delay: var(--d), 2.9s; }
+.cx-map .cx-chain.dim { animation: cx-dim 0.7s ease forwards; animation-delay: var(--d); }
+.cx-map .cx-wbar.lead { animation: cx-sx 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) backwards, cx-wlead 0.4s ease forwards; animation-delay: var(--d), 2.9s; }
+@keyframes cx-lead { to { transform: scale(1.15); } }
+@keyframes cx-outline { from { fill: #ffffff; } to { stroke: #7447c9; stroke-width: 3; fill: #f1ecfa; } }
+@keyframes cx-dim { to { opacity: 0.3; filter: grayscale(1); } }
+@keyframes cx-wlead { to { fill: #7447c9; } }
+
+/* The full reasoning, folded shut under the animation until asked for. */
+.v-details { margin-top: 0.6rem; }
+.v-details-btn { display: inline-flex; align-items: center; gap: 0.5rem; border: none; background: none; padding: 0.3rem 0; color: var(--muted); font: inherit; font-size: 0.95rem; cursor: pointer; }
+.v-details-btn:hover { color: var(--ink); }
+.v-details-chev svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.2s ease; display: block; }
+.v-details.open .v-details-chev svg { transform: rotate(180deg); }
+.v-details-body { display: none; } .v-details.open .v-details-body { display: block; padding-top: 0.6rem; }
+
+/* The About pages. */
+.about.ab { width: min(60rem, 100%); gap: 0.5rem; }
+.ab-statement { margin: 0; font-size: 1.15rem; font-weight: 700; text-align: center; }
+.ab-map { pointer-events: none; }
+.ab-h { margin: 0.8rem 0 0.3rem; font-size: 1.05rem; }
+.ab-board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.7rem; }
+.ab-col { display: flex; flex-direction: column; gap: 0.4rem; }
+.ab-token { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; } .ab-token .muted { font-size: 0.75rem; }
+.ab-token .disc { width: 1.7rem; height: 1.7rem; border-radius: 50%; border: 2px solid var(--ink); display: grid; place-items: center; font-weight: 800; flex: none; }
+.ab-p { margin-left: auto; font-size: 1.15rem; } .ab-p.true { color: var(--true); } .ab-p.false { color: var(--false); }
+.ab-claim { background: #fff; border: 1px solid var(--line); border-left: 4px solid; border-radius: 8px; padding: 0.45rem 0.6rem; font-size: 0.9rem; line-height: 1.4; }
+.ab-claim.true { border-left-color: var(--true); } .ab-claim.false { border-left-color: var(--false); }
+.ab-check { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 0.5rem; align-items: stretch; }
+.ab-q { border: 1.5px solid var(--line); border-radius: 10px; padding: 0.5rem 0.7rem; background: #fff; display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.92rem; }
+.ab-q .muted { font-size: 0.75rem; } .ab-q.refuted { border-color: color-mix(in srgb, var(--false) 40%, white); background: color-mix(in srgb, var(--false) 7%, white); }
+.ab-q .false { color: var(--false); font-weight: 800; font-size: 0.8rem; }
+.ab-arrow { align-self: center; font-size: 1.1rem; }
+.ab-text p { margin: 0.5rem 0 0; line-height: 1.55; }
+@media (max-width: 760px) { .ab-board, .ab-check { grid-template-columns: 1fr; } }
+.cx-map .cx-brk { fill: none; stroke: #b9b3d6; stroke-width: 1.5; }
+/* the captions sit under their columns: chains 168–292, credibility 330–530, verdict 612–752 of 760 */
+.cx-caps { display: grid; grid-template-columns: 19% 22% 3% 28% 7% 19%; margin-top: 0.2rem; }
+.cx-cap { margin: 0; padding-top: 0.45rem; border-top: 2px solid #d9d3ef; text-align: center; font-size: 0.95rem; line-height: 1.35; color: var(--ink); }
+.v-details-hide { display: block; margin: 0.4rem 0 0.6rem auto; border: none; background: none; padding: 0.1rem 0.3rem; color: var(--muted); font-size: 0.85rem; cursor: pointer; }
+.v-details-hide:hover { color: var(--ink); text-decoration: underline; }
+
+/* The replay and fast-forward buttons, side by side at the top right of an animated section. */
+.v-anim { position: absolute; right: 0; top: 0.2rem; display: flex; gap: 0.35rem; }
+.v-anim .v-rewind { position: static; }
+.v-forward svg { width: 0.85rem; height: 0.85rem; }
+.v-sec .v-head h2 { padding-right: 4.4rem; }
+.stk.v-cards-off { display: none; }
+.ab-text ul { margin: 0.2rem 0 0.4rem; padding-left: 1.4rem; line-height: 1.5; } .ab-text p + ul { margin-top: 0.15rem; }
+.v-tease { margin: 0.9rem 0 0; font-style: italic; color: var(--muted); font-size: 1.1rem; }
+
+/* Under the mini pipeline: a small purple toggle for the full reasoning and the orange way on, in a bar that
+   follows the reader down while the reasoning is open. */
+.v-details { display: flex; flex-direction: column; }
+.v-details-bar { position: sticky; bottom: 1rem; z-index: 4; display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; padding: 0.4rem 0; }
+.v-details-bar .v-details-btn { color: #fff; background: #7447c9; border-radius: 999px; padding: 0.4rem 0.9rem; font-size: 0.9rem; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14); }
+.v-details-bar .v-details-btn:hover { color: #fff; background: #5f37ad; }
+.v-details-on { display: inline-flex; align-items: center; gap: 0.5rem; border: none; border-radius: 999px; padding: 0.4rem 1rem; background: #d97706; color: #fff; font: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14); }
+.v-details-on:hover { background: #b45f04; }
+.v-details-body { order: 0; } .v-details.open .v-details-body { padding-top: 0.4rem; }
+/* the About pages: a subtitle and a short rule with margins under the title */
+.ab-sub { margin: 0.2rem 0 0; color: var(--muted); font-size: 1rem; }
+.ab-rule { border: none; height: 1.5px; background: var(--line); width: 86%; margin: 0.6rem auto 0.8rem; }
+.about.ab .about-head { align-items: flex-start; }
+.v-hint { margin: 0.4rem 0 0.6rem; font-size: 1.05rem; color: var(--ink); }
+
+/* Each section carries the faintest tint of its phase's colour, edge to edge. */
+.v-main { background: var(--bg); }
+.v-main > .v-sec { margin: 0 -2.6rem; padding-left: 2.6rem; padding-right: 2.6rem; background: color-mix(in srgb, var(--phase, #6e6e73) 3%, var(--bg)); }
+/* A header over the sentence badges, drawn as a badge. */
+.home-line.v-bhead { cursor: default; border-bottom: none; padding-top: 0.2rem; padding-bottom: 0.3rem; background: none !important; animation: none !important; }
+.v-bmock { display: inline-flex; justify-self: start; align-items: stretch; box-sizing: border-box; border: 2px solid #c9c9cf; border-radius: 9px; overflow: hidden; background: var(--paper); color: var(--muted); line-height: 1.05; }
+.v-bmock b, .v-bmock span { display: grid; place-items: center; box-sizing: border-box; padding: 0 0.2rem; font-size: 0.68rem; font-weight: 800; text-align: center; letter-spacing: 0.02em; text-transform: uppercase; }
+.v-bmock b { background: #ececf0; }
+/* The score cards' titles, a size up. */
+.stk-name { font-size: 1.15rem; }
+/* The unlearning cards' rules, and the note under the training example. */
+.v-ulrules > div { grid-template-columns: 15rem minmax(0, 1fr); }
+.v-ulex-note { color: var(--muted); font-size: 0.88rem; font-style: italic; }
+/* The button that writes out the unlearned model's answer. */
+.v-genbtn { display: block; width: 100%; padding: 0.9rem; border: 1.5px dashed color-mix(in srgb, #d97706 55%, white); border-radius: 10px; background: color-mix(in srgb, #d97706 6%, white); color: #b45f04; font: inherit; font-weight: 700; cursor: pointer; }
+.v-genbtn:hover { background: color-mix(in srgb, #d97706 12%, white); }
+/* The buttons under the mini pipeline wait until it has played. */
+.v-details-bar { transition: opacity 0.5s ease; } .v-details-bar.v-hold { visibility: hidden; opacity: 0; }
+/* The unlearned answer and its verification: one rounded rectangle, split by a dashed line. */
+.v-genwrap { display: flex; flex-direction: column; }
+.v-genpart { border: 1.5px dashed; padding: 0.8rem 1rem; }
+.v-genpart.unl { border-color: color-mix(in srgb, #d97706 55%, white); border-radius: 10px; background: color-mix(in srgb, #d97706 4%, white); }
+.v-genwrap:has(.v-genpart.rc) .v-genpart.unl { border-radius: 10px 10px 0 0; }
+.v-genpart.rc { margin-top: -1.5px; border-color: color-mix(in srgb, #7447c9 55%, white); border-radius: 0 0 10px 10px; background: color-mix(in srgb, #7447c9 6%, white); color: #5f37ad; font: inherit; font-weight: 700; cursor: pointer; text-align: center; animation: v-in 0.4s ease both; }
+.v-genpart.rc:hover { background: color-mix(in srgb, #7447c9 12%, white); }
+.v-genpart .v-genbtn { border: none; background: none; padding: 0.1rem; }
+.v-genwrap.done .v-genpart.unl { border-style: solid; border-color: var(--line); background: none; }
+/* The way back to the documents, at the very end. */
+.v-backlib { display: block; margin: 2.2rem auto 0.4rem; border: none; background: none; color: var(--muted); font-size: 0.85rem; cursor: pointer; }
+.v-backlib:hover { color: var(--ink); text-decoration: underline; }

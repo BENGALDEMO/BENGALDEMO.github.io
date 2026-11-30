@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Home · ReCCon</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<style>
+  .home-page { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.5rem; padding: 2rem 1rem; box-sizing: border-box; }
+  .home-page h1 { margin: 0; font-size: 1.6rem; text-align: center; }
+  .badges { display: grid; grid-template-columns: repeat(2, minmax(0, 19rem)); gap: 1.6rem 2rem; }
+  .badge { display: flex; flex-direction: column; gap: 0.4rem; padding: 1.1rem 1.3rem; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; text-decoration: none; color: inherit; transition: border-color 0.15s, transform 0.15s; }
+  .badge:hover { border-color: var(--ink); transform: translateY(-1px); }
+  .badge .name { font-weight: 650; font-size: 1.15rem; }
+  .badge .what { font-size: 0.95rem; color: var(--muted); }
+  @media (max-width: 40rem) { .badges { grid-template-columns: minmax(0, 1fr); width: 100%; } .home-page h1 { font-size: 1.4rem; } .badge .name { font-size: 1.2rem; } .badge .what { font-size: 1rem; } }
+</style>
+</head>
+<body>
+<main class="home-page">
+  <h1>Reasoning Chain Consistency (ReCCon)</h1>
+  <div class="badges">
+    <a class="badge" href="reccon/"><span class="name">ReCCon Demo</span><span class="what">Use the reasoning chains from multiple LLMs to verify the truthfulness of text.</span></a>
+    <a class="badge" href="long-context/"><span class="name">Long Context Demo</span><span class="what">Utilize the attention heads from an LLM to select only the important evidence from documents that are too large for regular LLMs.</span></a>
+  </div>
+</main>
+</body>
+</html>
