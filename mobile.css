@@ -67,15 +67,18 @@ body:not(.lc) .card .pill.contested { display: none; }
     overflow: hidden; border-bottom: 1px solid var(--line); background: var(--paper); cursor: pointer; }
   .v-shell:not(.v-start) .v-article .viewer { display: block !important; height: 100%; }
   .v-shell:not(.v-start) .v-article .minimap { display: none !important; }
-  .v-shell:not(.v-start) .v-article .paper { margin: 0; padding: 0.65rem 4.6rem 0.65rem 0.85rem; box-shadow: none; border: none; min-height: 0; }
+  .v-shell:not(.v-start) .v-article .paper { margin: 0; padding: 0.65rem 2.8rem 0.65rem 0.85rem; box-shadow: none; border: none; min-height: 0; }
   body:not(.m-article) .v-shell:not(.v-start) .v-article .paper > :not(h1) { display: none; }
   .v-shell:not(.v-start) .v-article .paper h1 { font-size: 1.05rem; line-height: 1.5; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .m-arttoggle { display: block; position: absolute; top: 0.5rem; right: 0.6rem; z-index: 3; border: 1px solid var(--line); border-radius: 999px; background: var(--paper);
-    font: inherit; font-size: 0.78rem; font-weight: 650; padding: 0.2rem 0.65rem; color: var(--ink); cursor: pointer; }
+  /* the strip's toggle: a small double chevron at its far right, turned up while the article is open */
+  .m-arttoggle { display: grid; place-items: center; position: absolute; top: 0.35rem; right: 0.35rem; z-index: 3; width: 2.2rem; height: 2.2rem;
+    border: none; background: none; padding: 0; color: var(--muted); cursor: pointer; }
+  .m-arttoggle svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.25s ease; }
+  body.m-article .m-arttoggle svg { transform: rotate(180deg); }
   body.m-article .v-shell:not(.v-start) .v-article { height: 58vh !important; height: 58dvh !important; overflow-y: auto; cursor: auto; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.08); }
   body.m-article .v-shell:not(.v-start) .v-article .paper { padding: 0.75rem 0.9rem 1.5rem; }
-  body.m-article .v-shell:not(.v-start) .v-article .paper h1 { white-space: normal; font-size: 1.25rem; padding-right: 4rem; }
-  body.m-article .v-article .m-arttoggle { position: sticky; float: right; top: 0.5rem; margin: 0.5rem 0.6rem 0 0; }
+  body.m-article .v-shell:not(.v-start) .v-article .paper h1 { white-space: normal; font-size: 1.25rem; padding-right: 1.5rem; }
+  body.m-article .v-article .m-arttoggle { position: sticky; float: right; top: 0.35rem; margin: 0.35rem 0.35rem 0 0; background: var(--paper); border-radius: 999px; }
   .v-article .paper p { font-size: 0.98rem; }
 
   /* The demo fills the width of the phone, and nothing in it is wider. */
@@ -87,7 +90,10 @@ body:not(.lc) .card .pill.contested { display: none; }
   .v-crux, .v-ua, .v-map, .v-moves, .ab-map { overflow: visible; flex: none; }
   .v-crux > .cx-map, .v-crux > .cx-caps, .v-ua > .ua, .v-map > .home-map, .v-map > .home-sums, .ab-map > .home-map, .ab-map > .home-sums, .v-moves > .v-moveline {
     min-width: 0 !important; width: 100% !important; max-width: 100%; height: auto; }
-  .cx-caps { font-size: 0.72rem; }
+  /* the pipeline map's labels, larger in its own units; its captions close to the same size */
+  .cx-map .cx-head { font-size: 22px; } .cx-map .cx-t { font-size: 21px; } .cx-map .cx-tr { font-size: 20px; }
+  .cx-map .cx-tl.small { font-size: 16px; } .cx-map .cx-big { font-size: 36px; } .cx-map .cx-tc { font-size: 19px; } .cx-map .cx-tc.small { font-size: 15px; }
+  .cx-caps .cx-cap { font-size: 0.8rem; line-height: 1.3; }
   .home-sums .sum { font-size: 0.7rem; }
   .nl-scale { margin: 0 1.5rem; }
 

@@ -5,12 +5,13 @@
 
   // ---------- the article strip ----------
   const thing = () => (document.body.classList.contains("lc") ? "document" : "article");
-  const label = () => (document.body.classList.contains("m-article") ? "Hide ▴" : `Show ${thing()} ▾`);
+  const label = () => (document.body.classList.contains("m-article") ? `Hide the ${thing()}` : `Show the ${thing()}`);
+  const CHEVRONS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 6 5 5 5-5"/><path d="m7 13 5 5 5-5"/></svg>'; // Lucide "chevrons-down" (ISC licence)
   function setOpen(open) {
     document.body.classList.toggle("m-article", open);
     const pane = document.querySelector(".v-article");
     if (pane && !open) pane.scrollTop = 0;
-    for (const b of document.querySelectorAll(".m-arttoggle")) b.textContent = label();
+    for (const b of document.querySelectorAll(".m-arttoggle")) b.setAttribute("aria-label", label());
   }
   function strip() {
     const pane = document.querySelector(".v-shell:not(.v-start) .v-article");
@@ -18,14 +19,50 @@
     if (pane.querySelector(":scope > .m-arttoggle")) return;
     const b = document.createElement("button");
     b.className = "m-arttoggle";
-    b.textContent = label();
+    b.innerHTML = CHEVRONS;
+    b.setAttribute("aria-label", label());
     b.onclick = (e) => { e.stopPropagation(); setOpen(!document.body.classList.contains("m-article")); };
     pane.prepend(b);
     // a tap anywhere on the closed strip opens it
     pane.addEventListener("click", () => { if (phone() && !document.body.classList.contains("m-article")) setOpen(true); });
   }
-  new MutationObserver(strip).observe(document.getElementById("app") || document.body, { childList: true, subtree: true });
-  strip();
+  // ---------- the pipeline map, readable on a phone ----------
+  // Its labels are drawn larger in the map's own units, the column headings over two lines, and each chain's
+  // name shrunk back until it clears its score.
+  const SVGNS = "http://www.w3.org/2000/svg";
+  function fitCrux(svg) {
+    if (!phone() || svg.dataset.fit) return;
+    svg.dataset.fit = "1";
+    svg.setAttribute("viewBox", "0 -26 760 240");
+    for (const t of svg.querySelectorAll("text.cx-head")) {
+      const words = t.textContent.trim().split(/\s+/);
+      if (words.length < 2) continue;
+      const cut = words.length === 3 && words[1].length <= 3 ? 2 : Math.ceil(words.length / 2); // "Verify and / Reweigh"
+      const x = t.getAttribute("x");
+      t.textContent = "";
+      [[words.slice(0, cut).join(" "), -6], [words.slice(cut).join(" "), 16]].forEach(([line, y]) => {
+        const s = document.createElementNS(SVGNS, "tspan");
+        s.setAttribute("x", x); s.setAttribute("y", y); s.textContent = line;
+        t.append(s);
+      });
+    }
+    for (const g of svg.querySelectorAll(".cx-chain")) {
+      const name = g.querySelector(".cx-tl"), score = g.querySelector(".cx-tr");
+      if (!name || !score) continue;
+      name.setAttribute("x", "176");
+      const s = score.getBBox(), left = s.x - s.width * 0.15 - 6; // room for the score growing 15% when its chain leads
+      for (let size = 17; size > 11; size--) {
+        name.style.fontSize = `${size}px`;
+        if (name.getBBox().x + name.getBBox().width < left) break;
+      }
+    }
+  }
+  function sync() {
+    strip();
+    for (const svg of document.querySelectorAll("svg.cx-map:not([data-fit])")) fitCrux(svg);
+  }
+  new MutationObserver(sync).observe(document.getElementById("app") || document.body, { childList: true, subtree: true });
+  sync();
 
   // ---------- scrolling continues the demo ----------
   // A button that only moves the demo on is pressed once the viewer scrolls it fully into view. Choices that

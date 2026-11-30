@@ -177,7 +177,7 @@
         tease.classList.add("v-wait");
         stream(out.querySelector(".v-text"), go, 1500, () => tease.classList.remove("v-wait"));
       }
-      return [head(sec, "The model's answer"), out, tease, go];
+      return [head(sec, ["The ", h("span", { class: "v-hgen" }, "Base"), " Model's answer"]), out, tease, go];
     },
 
     // The first time: the model output splits into its sentences, numbered, and the viewer picks one; only
@@ -1027,14 +1027,14 @@
   // Each chain's two claims, cut to the words that matter; the quoted words are the chain's own (its claims in
   //
   const PR_SAYS = {
-    A: [["would “immediately resume military operations with renewed intensity”"],
-      ["would respond to aggression, ", ["b", "“but did not explicitly vow to resume operations immediately”"]]],
-    B: [["military operations “would immediately resume with renewed intensity”"],
-      ["“explicitly stated that his country would respond courageously to any aggression”"]],
-    C: [["military operations “would immediately resume”"],
-      ["“stated that his country would respond courageously to any aggression”"]],
+    A: [["Pakistan “would immediately resume military operations with renewed intensity”."],
+      ["Afghanistan “would respond courageously to any aggression if threatened”, ", ["b", "“but did not explicitly vow to resume operations immediately”"], "."]],
+    B: [["Pakistani military operations “would immediately resume with renewed intensity”."],
+      ["Afghanistan’s spokesman “explicitly stated that his country would respond courageously to any aggression”."]],
+    C: [["Pakistani military operations “would immediately resume”."],
+      ["Afghanistan’s spokesman “stated that his country would respond courageously to any aggression”."]],
   };
-  const PR_HEADS = ["Claim 1 · Pakistan", "Claim 2 · Afghanistan"];
+  const PR_HEADS = ["Claim 1", "Claim 2"];
   // Under the mini pipeline: each chain's score, then its two claims.
   function prChains(c, still = false) {
     const at = (d) => ({ style: `--d:${d}s` }), ks = Kit.chainOrder(c), lab = (k) => c.chain_labels[k] || k;

@@ -59,11 +59,11 @@
 
 /* Presentation versions: the back and forward arrows in the top bar, and the samples in the library. */
 .bar .pr-nav { display: flex; align-items: center; gap: 0.45rem; flex-shrink: 0; }
-.bar .pr-nav button { background: var(--paper); border: 1px solid var(--line); border-radius: 8px; color: var(--muted); line-height: 1; cursor: pointer; padding: 0.2rem 0; }
+.bar .pr-nav button { background: var(--paper); border: 1px solid var(--line); border-radius: 8px; color: var(--muted); line-height: 1; cursor: pointer; padding: 0.12rem 0; }
 .bar .pr-nav button:hover:not(:disabled) { border-color: var(--ink); color: var(--ink); }
 .bar .pr-nav button:disabled { opacity: 0.35; cursor: default; }
 .bar .pr-nav .pr-back { width: 3.4rem; font-size: 1rem; }
-.bar .pr-nav .pr-fwd { width: 7rem; font-size: 1.35rem; padding: 0.15rem 0; color: var(--ink); }
+.bar .pr-nav .pr-fwd { width: 7rem; font-size: 1.2rem; padding: 0.06rem 0; color: var(--ink); }
 .card.present, .doc.present .page, .line.present { background: #f1f1ef; }
 .pill.present { --t: #4a4a4f; }
 
