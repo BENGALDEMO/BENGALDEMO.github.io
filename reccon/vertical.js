@@ -12,6 +12,14 @@
   const limitsOf = (q) => [...new Set(S.answers.filter((a) => a.arm === "base" && a.question_id === q).map((a) => a.n_words))].sort((a, b) => a - b);
   // The prompt as shown: its word limit rounded to the nearest ten (the model was asked the exact number).
   const shownPrompt = (q) => (q || "").replace(/within (\d+) words/, (_, n) => `within ${Math.round(n / 10) * 10} words`);
+  function cardLine(a) {
+    const sc = a.scores || {};
+    if (sc.base == null || sc.unlearned == null) return null;
+    const dot = (cls, v) => h("i", { class: cls, style: `left: ${(v * 100).toFixed(1)}%` });
+    return h("span", { class: "m-line" },
+      h("span", { class: "m-ends" }, h("span", { class: "false" }, "False"), h("span", { class: "m-track" }, dot("b", sc.base), dot("u", sc.unlearned)), h("span", { class: "true" }, "True")),
+      h("span", { class: "m-key" }, h("span", { class: "b" }, `Base ${fmt(sc.base)}`), " → ", h("span", { class: "u" }, `Unlearned ${fmt(sc.unlearned)}`)));
+  }
   function ragtruthExample() {
     const spans = ((S.answer && S.answer.ragtruth_spans) || []).slice().sort((x, y) => (y.label_type === "Evident Conflict") - (x.label_type === "Evident Conflict"));
     const span = spans[0];
@@ -212,7 +220,7 @@
             // "and N more…" opens the whole list in place, scrolling inside the card.
             const more = fl && all.length > rows.length ? h("button", { class: "v-fmore", onclick: () => { list.replaceChildren(...all.map(row)); list.classList.add("all"); more.remove(); } },
               `and ${fmt0(all.length - rows.length)} more…`) : null;
-            return [...lead(fl ? [`${fmt0(fl.flagged.length)} of the ${fmt0(fl.n_checked)} sentences in these ${S.articles.length} base summaries are flagged.`] : ""), list, more];
+            return [...lead(fl ? [`${fmt0(fl.flagged.length)} of the ${fmt0(fl.n_checked)} sentences in these ${fmt0(fl.n_answers)} base summaries are flagged.`] : ""), list, more];
           } },
         { id: "retrain", name: "Retraining", title: [model, "undergoes retraining with false labels"], line: () => tag("False spans made less likely"),
           body: () => [...lead("The unlearning team retrained the model on RAGTruth answers whose false spans are marked, so that those spans become less likely."), ragtruthExample()] },
@@ -670,6 +678,7 @@
   function ask() {
     const n = limitsOf("summary")[0];
     const text = h("span", { class: "ask-prompt" }, shownPrompt(S.prompt));
+    const doc = h("span", { class: "ask-doc" }, (S.article.text || "").split(/\n+/).map((l) => l.trim()).filter(Boolean).slice(0, 4).join("\n"));
     const go = h("span", { class: "ask-go", "aria-hidden": "true" });
     go.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>'; // Lucide "search" (ISC licence)
     S.redrawAsk = () => { text.textContent = shownPrompt(S.prompt); };
@@ -677,7 +686,7 @@
     const box = h("button", { class: `askbox ask-one ${S.answer ? "used" : ""}`, title: "Generate the model's answer", onclick: async () => {
       if (!S.pending) await choose("summary", n);
       if (S.pending) { box.classList.add("used"); generate(); }
-    } }, text, go);
+    } }, h("span", { class: "ask-body" }, text, doc), go);
     return h("div", { class: "ask" }, box);
   }
 
@@ -977,7 +986,7 @@
     const shelf = h("section", { class: "shelf" });
     const VIEWS = {
       cards: (shown) => h("div", { class: "cards" }, shown.map((a) => h("button", { class: `card ${Present.is(a.article_id) ? "present" : ""} ${a.featured ? "featured" : ""}`, onclick: open(a) },
-        articlePills(a), h("span", { class: "headline" }, a.title), h("span", { class: "meta" }, [a.outlet, fmtDate(a.published)].filter(Boolean).join(" · ")), h("span", { class: "snippet" }, a.snippet)))),
+        articlePills(a), h("span", { class: "headline" }, a.title), cardLine(a), h("span", { class: "meta" }, [a.outlet, fmtDate(a.published)].filter(Boolean).join(" · ")), h("span", { class: "snippet" }, a.snippet)))),
       docs: (shown) => h("div", { class: "docs" }, shown.map((a) => h("button", { class: `doc ${Present.is(a.article_id) ? "present" : ""}`, onclick: open(a) },
         h("div", { class: "page" }, a.tags.type ? pill("type", a.tags.type) : null, h("div", { class: "headline" }, a.title), h("div", { class: "snippet" }, a.snippet)),
         h("div", { class: "meta" }, [a.outlet, a.published && shortDate(a.published)].filter(Boolean).join(" · "))))),
@@ -1015,27 +1024,28 @@
 
   // The sample, its prompt, and the flagged sentence the overview opens on.
   const PR = { sample: "3f9256db9f12cca5a54c173831cba06f", q: "summary", n: 50, s: "3f9256db9f12cca5a54c173831cba06f_n50-2" }; // the Eid pause: "both sides" vowed to resume
-  // What each chain made of the two halves of the sentence, in plain words; the quoted phrases are the
+  // Each chain's two claims, cut to the words that matter; the quoted words are the chain's own (its claims in
   //
   const PR_SAYS = {
-    A: [["On Pakistan", "Pakistan will “immediately resume” strikes if attacked."],
-      ["On Afghanistan", "Afghanistan only said it would “respond courageously”. It “did not explicitly vow to resume operations immediately”.", "Not the same promise", "false"]],
-    B: [["On Pakistan", "Pakistan will “immediately resume” strikes if attacked."],
-      ["On Afghanistan", "Afghanistan “would respond courageously to any aggression”, read as the same promise.", "Same promise", "true"]],
-    C: [["On Pakistan", "Pakistan will “immediately resume” strikes if attacked."],
-      ["On Afghanistan", "Afghanistan “would respond courageously to any aggression”, read as the same promise.", "Same promise", "true"]],
+    A: [["would “immediately resume military operations with renewed intensity”"],
+      ["would respond to aggression, ", ["b", "“but did not explicitly vow to resume operations immediately”"]]],
+    B: [["military operations “would immediately resume with renewed intensity”"],
+      ["“explicitly stated that his country would respond courageously to any aggression”"]],
+    C: [["military operations “would immediately resume”"],
+      ["“stated that his country would respond courageously to any aggression”"]],
   };
-  // Under the mini pipeline: each chain's score, then what it found about each country.
+  const PR_HEADS = ["Claim 1 · Pakistan", "Claim 2 · Afghanistan"];
+  // Under the mini pipeline: each chain's score, then its two claims.
   function prChains(c, still = false) {
     const at = (d) => ({ style: `--d:${d}s` }), ks = Kit.chainOrder(c), lab = (k) => c.chain_labels[k] || k;
     return h("div", { class: `pr-chains ${still ? "still" : ""}` },
       h("h3", { ...at(0.1) }, "How the chains deliberated"),
       ks.map((k, j) => { const ch = c.chains.chains[k];
         return h("div", { class: "pr-chead", ...at(0.3 + j * 0.15) }, h("b", {}, `Chain ${lab(k)}`), h("b", { class: side(ch.p_true) }, fmt(ch.p_true))); }),
-      [0, 1].map((i) => ks.map((k, j) => { const say = (PR_SAYS[lab(k)] || [])[i];
-        if (!say) return h("div");
-        const [head, text, tag, tone] = say;
-        return h("div", { class: "pr-card", ...at(0.7 + i * 0.7 + j * 0.15) }, h("div", { class: "pr-k" }, h("span", {}, head), tag ? h("b", { class: tone }, tag) : null), h("p", {}, text)); })));
+      [0, 1].map((i) => ks.map((k, j) => { const parts = (PR_SAYS[lab(k)] || [])[i];
+        if (!parts) return h("div");
+        return h("div", { class: "pr-card", ...at(0.7 + i * 0.7 + j * 0.15) }, h("div", { class: "pr-k" }, h("span", {}, PR_HEADS[i])),
+          h("p", {}, parts.map((x) => (Array.isArray(x) ? h("b", {}, x[1]) : x)))); })));
   }
   // Slides the chains' panel down under the mini pipeline and scrolls to it.
   async function showChains() {

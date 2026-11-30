@@ -8,8 +8,12 @@ body:not(.lc) .v-text { white-space: pre-line; }
 /* The prompt as one button: its text in the box, and a glowing search icon that generates the answer. */
 .askbox.ask-one { width: 100%; cursor: pointer; font: inherit; text-align: left; color: var(--ink); padding: 0.6rem 0.6rem 0.6rem 1.1rem; gap: 1rem;
   border-color: color-mix(in srgb, #2f66d0 40%, var(--line)); }
-.askbox.ask-one:hover { border-color: #2f66d0; }
-.ask-one .ask-prompt { flex: 1; font-size: 1.15rem; line-height: 1.4; }
+.askbox.ask-one:hover { border-color: #2f66d0; box-shadow: 0 0 0 1.5px #2f66d0; }
+.ask-one .ask-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.ask-one .ask-prompt { font-size: 1.15rem; line-height: 1.4; }
+/* the article after the prompt: its first lines, fading out */
+.ask-one .ask-doc { white-space: pre-line; color: var(--muted); font-size: 0.95rem; line-height: 1.45; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3;
+  overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, #000 35%, rgba(0, 0, 0, 0.15)); mask-image: linear-gradient(to bottom, #000 35%, rgba(0, 0, 0, 0.15)); }
 .ask-one .ask-go { display: grid; place-items: center; flex: none; width: 2.8rem; height: 2.8rem; border-radius: 999px; background: #2f66d0; color: #fff;
   animation: ask-glow 1.8s ease-in-out infinite; }
 .ask-one .ask-go svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
@@ -17,8 +21,13 @@ body:not(.lc) .v-text { white-space: pre-line; }
 @keyframes ask-glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(47, 102, 208, 0.5); } 50% { box-shadow: 0 0 0 10px rgba(47, 102, 208, 0); } }
 @media (prefers-reduced-motion: reduce) { .ask-one .ask-go { animation: none; box-shadow: 0 0 0 4px rgba(47, 102, 208, 0.25); } }
 
-/* The article strip's toggle exists only on phones. */
-.m-arttoggle { display: none; }
+/* The article strip's toggle and the cards' score line exist only on phones. */
+.m-arttoggle, .m-line { display: none; }
+
+/* The ReCCon library is the hand-picked articles alone: no filters, search or views, and no "Interesting" tag on each. */
+body:not(.lc) .library { grid-template-columns: minmax(0, 1fr); }
+body:not(.lc) .library .filters, body:not(.lc) .shelf-head .views { display: none; }
+body:not(.lc) .card .pill.contested { display: none; }
 
 /* ---------- phones ---------- */
 @media (max-width: 760px) {
@@ -144,6 +153,17 @@ body:not(.lc) .v-text { white-space: pre-line; }
   .cards { grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
   .cards:has(.featured) .card:not(.featured) { display: none; }
   .card { padding: 0.75rem 0.85rem; gap: 0.35rem; }
-  .card .meta, .card .snippet, .card .pill.contested { display: none; }
+  .card .meta, .card .snippet { display: none; }
+  /* each card's two answers on a line from False to True: blue the base model's, orange the unlearned one's */
+  .card .m-line { display: flex; flex-direction: column; gap: 0.3rem; margin-top: 0.25rem; }
+  .m-ends { display: flex; align-items: center; gap: 0.5rem; font-size: 0.72rem; font-weight: 700; }
+  .m-track { position: relative; flex: 1; height: 4px; border-radius: 2px; background: linear-gradient(to right, #f3c4c4, #e6e6ea 50%, #bfe3cb); }
+  .m-track i { position: absolute; top: 50%; width: 0.8rem; height: 0.8rem; border-radius: 50%; transform: translate(-50%, -50%); border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12); }
+  .m-track i.b { background: #2f66d0; } .m-track i.u { background: #d97706; }
+  .m-key { font-size: 0.75rem; color: var(--muted); } .m-key .b { color: #2f66d0; font-weight: 650; } .m-key .u { color: #d97706; font-weight: 650; }
+  .card:active { border-color: var(--ink); }
+  /* what to do at the sentences, in bold */
+  .v-hint { font-weight: 700; }
+  .ask-one .ask-doc { font-size: 0.85rem; }
   .card .headline { font-size: 1rem; }
 }
