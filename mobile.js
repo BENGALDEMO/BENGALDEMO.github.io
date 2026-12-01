@@ -53,6 +53,8 @@
         t.append(s);
       });
     }
+    // the ReCCon page's weights: a little smaller and further left, so they end well before the pipes after them
+    if (!lc()) for (const w of svg.querySelectorAll("text.cx-tl.small")) { w.setAttribute("x", "495"); w.style.fontSize = "13px"; }
     for (const g of svg.querySelectorAll(".cx-chain")) {
       const name = g.querySelector(".cx-tl"), score = g.querySelector(".cx-tr");
       if (!name || !score) continue;

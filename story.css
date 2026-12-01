@@ -63,7 +63,7 @@
 /* the chains' evidence under the pipeline */
 .st-evidence { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.9rem; }
 /* the chain cards, drawn as the pipeline draws its chains: the most credible outlined in purple, the doubtful faded */
-.st-chain { display: block; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; padding: 0.6rem 0.75rem; border-radius: 10px; background: var(--paper); border: 1.5px solid var(--line); opacity: 0; }
+.st-chain { display: block; padding: 0.6rem 0.75rem; border-radius: 10px; background: var(--paper); border: 1.5px solid var(--line); opacity: 0; }
 .st-chain.lead { border-color: #7447c9; background: #f7f3fd; }
 .st-chain.dim .st-chain-h, .st-chain.dim .st-claims { opacity: 0.55; }
 .st-chain-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.55rem; font-size: 0.9rem; }
@@ -103,7 +103,13 @@
 .st .v-backlib { display: block; margin: 1.6rem auto 0; }
 
 /* sheets over the page: the article, and the full reasoning */
-.st-sheet { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; background: var(--paper); animation: st-up 0.28s ease both; }
+.st-sheet { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; width: 100vw; max-width: 100%; overflow: hidden; background: var(--paper); animation: st-up 0.28s ease both; }
+/* locked to the phone's width: it scrolls only up and down, and nothing in it is wider than the screen */
+.st-sheet-body { overflow-x: hidden !important; overscroll-behavior: contain; touch-action: pan-y; }
+.st-sheet-body * { max-width: 100%; box-sizing: border-box; }
+.st-sheet-body svg { height: auto; }
+.st-sheet .nl-scale { margin-left: 3.3rem; margin-right: 3.3rem; } /* room for its False and True labels, which sit outside it */
+body.st-sheet-open .st-scroll { overflow: hidden; }
 @keyframes st-up { from { transform: translateY(12%); opacity: 0; } to { transform: none; opacity: 1; } }
 .st-sheet-head { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0.7rem 0.85rem; border-bottom: 1px solid var(--line); }
 .st-sheet-head button { border: 1px solid var(--line); border-radius: 999px; background: var(--paper); padding: 0.3rem 0.85rem; font: inherit; font-size: 0.85rem; }

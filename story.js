@@ -76,10 +76,11 @@
     return h("span", { class: `st-badge ${s}` }, h("b", {}, fmt(score)), h("span", {}, s === "true" ? "True" : "False"));
   }
   function sheet(title, ...body) {
-    const close = () => { el.remove(); document.removeEventListener("keydown", onKey); };
+    const close = () => { el.dispatchEvent(new Event("st-closed")); el.remove(); document.removeEventListener("keydown", onKey); document.body.classList.remove("st-sheet-open"); };
     const onKey = (e) => { if (e.key === "Escape") close(); };
     const el = h("div", { class: "st-sheet" }, h("div", { class: "st-sheet-head" }, h("b", {}, title), h("button", { onclick: close }, "Close")), h("div", { class: "st-sheet-body" }, ...body));
     document.addEventListener("keydown", onKey);
+    document.body.classList.add("st-sheet-open");
     document.body.append(el);
     return el;
   }
@@ -151,7 +152,7 @@
     const P2 = panel(1.5);
     const chosen = h("div", { class: "st-chosen" });
     const cruxBox = h("div", { class: "st-crux" });
-    const more = h("button", { class: "about-link st-more", onclick: () => full("chains") }, h("span", { class: "about-icon" }, "!"), "See ReCCon's full reasoning");
+    const more = h("button", { class: "about-link st-more", onclick: () => full() }, h("span", { class: "about-icon" }, "!"), "See ReCCon's full reasoning");
     const evidence = h("div", { class: "st-evidence" });
     P2.inner.append(chosen, cruxBox, evidence, more);
     let scrubCrux = () => {};
@@ -160,12 +161,6 @@
       chosen.replaceChildren(h("p", {}, c ? c.scores.original || c.scores.statement : ""), c ? badge(c.scores.reccon) : "");
       const el = c ? window.RCV.crux(c, false) : h("p", { class: "muted" }, "No ReCCon check for this sentence.");
       cruxBox.replaceChildren(el);
-      el.addEventListener("click", (e) => {
-        const t = e.target;
-        if (!t.closest || !t.closest("svg")) return;
-        const stack = t.closest(".cx-chain") ? "chains" : t.closest(".cx-box.start") || /^Sentence$/.test(t.textContent) ? "rewrite" : "judge";
-        full(stack);
-      });
       scrubCrux = c ? scrubber(el) : () => {};
       evidence.replaceChildren(...(c ? chainsOf(c) : []));
       requestAnimationFrame(update);
@@ -179,7 +174,7 @@
       return Kit.chainOrder(c).map((k) => {
         const ch = c.chains.chains[k], j = judge[k] || {}, claims = ((c.claims || {})[k] || {}).claims || [];
         const sorted = [...claims.filter((x) => x.relation === "contradict"), ...claims.filter((x) => x.relation !== "contradict")].slice(0, 2);
-        return h("button", { class: `st-chain ${role(k)}`, onclick: () => full("chains") },
+        return h("div", { class: `st-chain ${role(k)}` },
           h("div", { class: "st-chain-h" }, h("b", {}, `Chain ${c.chain_labels[k] || k}`), h("span", { class: "muted" }, Kit.modelName(ch.model || "")),
             h("span", { class: ch.p_true >= 0.5 ? "true" : "false" }, fmt(ch.p_true)), j.t !== undefined ? h("span", { class: "st-w8" }, `weight ${fmt(j.t)}`) : null),
           sorted.length ? h("ul", { class: "st-claims" }, sorted.map((x) => h("li", { class: x.relation === "contradict" ? "false" : x.relation === "support" ? "true" : "" }, x.text))) : null);
@@ -187,15 +182,16 @@
     }
     // The full reasoning in a sheet: the full map, whose boxes open their stage below it, and the stages; `stack`
     // opens one of them at once (chains for a chain, the judge for a weight or the final score).
-    function full(stack = null) {
+    function full() {
       const c = checkOf(picked);
       if (!c) return;
       const mapEl = h("div", { class: "home still v-map" }, Home.map(c));
       let st = null;
       const go = (id) => { if (!st) return; st.goTo(id); requestAnimationFrame(() => st.el.querySelector(".stk-card.open, .stk-card[open]")?.scrollIntoView({ block: "start" })); };
       try { st = Stacks.build(c, { nav: "plain", find: Home.find }); Home.onBox = go; } catch { st = null; }
-      sheet("ReCCon's full reasoning", h("p", { class: "st-sheet-s" }, c.scores.original || c.scores.statement), mapEl, st ? st.el : null);
-      requestAnimationFrame(() => { Home.count(mapEl, true); if (stack) go(stack); });
+      sheet("ReCCon's full reasoning", h("p", { class: "st-sheet-s" }, c.scores.original || c.scores.statement), mapEl, st ? st.el : null)
+        .addEventListener("st-closed", () => { Home.onBox = null; }); // nothing carries over to the next opening
+      requestAnimationFrame(() => Home.count(mapEl, true));
     }
     function choose(id) {
       if (!id || id === picked) return;
