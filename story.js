@@ -148,6 +148,13 @@
     const rowsBox = h("div", { class: "st-rows" });
     const stage = h("div", { class: "st-stage" }, bubble, rowsBox);
     P1.inner.append(prompt, me, stage);
+    // a tap on the prompt glides on to where the answer has been written out
+    prompt.style.cursor = "pointer";
+    prompt.addEventListener("click", () => { const P = layout(); scroll.scrollTo({ top: P[0].top + 0.46 * P[0].len, behavior: "smooth" }); });
+    // at the start, a pulsing hint to scroll
+    const hint = h("button", { class: "st-hint", "aria-label": "Scroll to begin", onclick: () => scroll.scrollTo({ top: layout()[0].top + 0.05 * layout()[0].len, behavior: "smooth" }) });
+    hint.innerHTML = '<svg viewBox="0 0 48 24" aria-hidden="true"><path d="M8 4l16 8 16-8"/><path d="M8 12l16 8 16-8"/></svg>';
+    app.querySelector(".st").append(hint);
     let rows = null, deltas = [];
     function drawRows() {
       const el = Home.sentences({ check: checkOf(picked), answer: base, r: { s: picked }, checks: async () => bc }, bc,
@@ -173,7 +180,7 @@
     }
 
     // 2. the picked sentence's pipeline, and the full reasoning behind a button
-    const P2 = panel(1.5);
+    const P2 = panel(1.9);
     const chosen = h("div", { class: "st-chosen" });
     const cruxBox = h("div", { class: "st-crux" });
     const more = h("button", { class: "about-link st-more", onclick: () => full() }, h("span", { class: "about-icon" }, "!"), "See ReCCon's full reasoning");
@@ -264,14 +271,22 @@
     // heading has fully arrived, `win` how much scrolling the push takes.
     const T = (...k) => k;
     const RC = h("span", { class: "ul-rc" }, "Reasoning Chain Consistency");
+    // what ReCCon found in the unlearned answer (in all twelve phone articles: no false sentence)
+    function verdictLine() {
+      const n = uc.filter((c) => c.scores.reccon < 0.5).length, m = bc.filter((c) => c.scores.reccon < 0.5).length;
+      if (!unl) return "The unlearned model gave no answer";
+      if (!n) return "The unlearned model answers with no falses";
+      return n < m ? `The unlearned model answers with fewer falses (${n} of ${uc.length})` : `The unlearned model still has ${n} false ${n === 1 ? "sentence" : "sentences"}`;
+    }
     const HEADS = [
       { at: () => 0, win: 0, phase: "generate", title: T("Reasoning Chain Consistency Demo"), sub: T("Judge models deliberate with reasoning chains") },
-      { at: (P) => P[0].top + 0.07 * P[0].len, win: (P) => 0.06 * P[0].len, phase: "generate", title: T(h("span", { class: "v-hgen" }, "Generate"), " Text for Review"), sub: T("The model is prompted to summarize the article") },
+      { at: (P) => P[0].top + 0.025 * P[0].len, win: (P) => 0.022 * P[0].len, phase: "generate", title: T(h("span", { class: "v-hgen" }, "Generate"), " Text for Review"), sub: T("The model is prompted to summarize the article") },
       { at: (P) => P[0].top + 0.17 * P[0].len, win: (P) => 0.07 * P[0].len, phase: "generate", title: T("The ", h("span", { class: "v-hgen" }, "Base"), " Model's answer"), sub: T("The model outputs a summary") },
       { at: (P) => P[0].top + 0.49 * P[0].len, win: (P) => 0.06 * P[0].len, phase: "generate", title: T("The ", h("span", { class: "v-hgen" }, "Base"), " Model's answer"), sub: T("But how correct was the model's summary…?") },
       { at: (P) => P[0].top + 0.59 * P[0].len, win: (P) => 0.07 * P[0].len, phase: "label", title: T(RC), sub: T("Each sentence is judged as true or false") },
       { at: (P) => P[2].top - 0.3 * L.V, win: () => 0.45 * L.V, phase: "train", title: T(h("span", { class: "v-hunl" }, "Unlearn"), " Wrong information"), sub: T("Sentences marked as ", h("span", { class: "false" }, "unsupported"), " become labels") },
-      { at: (P) => P[3].top - 0.3 * L.V, win: () => 0.45 * L.V, phase: "again", title: T(h("span", { class: "v-hagain" }, "Generate"), " New Text for Review"), sub: T("The unlearned model answers with no falses") },
+      { at: (P) => P[3].top - 0.3 * L.V, win: () => 0.45 * L.V, phase: "again", title: T(h("span", { class: "v-hagain" }, "Generate"), " New Text for Review"), sub: T("Let's see how the new model performs...") },
+      { at: (P) => P[3].top + 0.74 * P[3].len, win: (P) => 0.06 * P[3].len, phase: "again", title: T(h("span", { class: "v-hagain" }, "Generate"), " New Text for Review"), sub: T(verdictLine()) },
     ];
     const key = (nodes) => nodes.map((x) => (x instanceof Node ? x.textContent : x)).join("");
     const put = (el, nodes) => el.replaceChildren(...nodes.map((x) => (x instanceof Node ? x.cloneNode(true) : x)));
@@ -318,7 +333,9 @@
       const V = scroll.clientHeight;
       if (!L || L.V !== V) {
         for (const p of [P1, P2, P3, P4]) { p.pin.style.height = `${V}px`; p.el.style.height = `${V + Number(p.el.dataset.len) * V}px`; }
-        L = { V, list: [P1, P2, P3, P4].map((p) => ({ top: p.el.offsetTop, len: Number(p.el.dataset.len) * V })) };
+        // each panel's place within the scrolling track (offsetTop counts from the page, above which sit the bar,
+        // the timeline, the strip and the ribbon)
+        L = { V, list: [P1, P2, P3, P4].map((p) => ({ top: p.el.offsetTop - track.offsetTop, len: Number(p.el.dataset.len) * V })) };
       }
       return L.list;
     }
@@ -330,6 +347,7 @@
       headings(y, P);
       // 1
       const f1 = local(P, 0, y);
+      fade(hint, 1 - seg(f1, 0.004, 0.025), 0); // gone once Generate Text for Review has come in
       const gone = ease(seg(f1, 0.11, 0.17));
       prompt.style.opacity = String(1 - gone);
       prompt.style.maxHeight = `${(1 - gone) * 14}rem`;
@@ -359,17 +377,17 @@
       rise(P1, seg(f1, 0.7, 0.95));
       // 2
       const f2 = local(P, 1, y);
-      scrubCrux(seg(f2, 0, 0.35));
-      [...evidence.children].forEach((ch, k) => fade(ch, seg(f2, 0.38 + k * 0.1, 0.5 + k * 0.1)));
-      fade(more, seg(f2, 0.7, 0.8), 0);
-      more.style.pointerEvents = f2 > 0.7 ? "" : "none";
-      rise(P2, seg(f2, 0.3, 0.95));
+      scrubCrux(seg(f2, 0, 0.5));
+      [...evidence.children].forEach((ch, k) => fade(ch, seg(f2, 0.52 + k * 0.09, 0.62 + k * 0.09)));
+      fade(more, seg(f2, 0.8, 0.88), 0);
+      more.style.pointerEvents = f2 > 0.8 ? "" : "none";
+      rise(P2, seg(f2, 0.45, 0.97));
       // 3
       const f3 = local(P, 2, y);
       // the picture starts drawing as its panel comes up, so the panel never arrives empty
-      scrubUl(clamp((y - (P[2].top - 0.35 * L.V)) / (0.35 * L.V + 0.38 * P[2].len)));
-      steps.forEach((s, k) => fade(s, seg(f3, 0.42 + k * 0.17, 0.56 + k * 0.17)));
-      rise(P3, seg(f3, 0.42, 0.92));
+      scrubUl(clamp((y - (P[2].top - 0.35 * L.V)) / (0.35 * L.V + 0.18 * P[2].len)));
+      steps.forEach((s, k) => fade(s, seg(f3, 0.24 + k * 0.2, 0.38 + k * 0.2)));
+      rise(P3, seg(f3, 0.24, 0.85));
       // 4
       const f4 = local(P, 3, y);
       if (ans2) {

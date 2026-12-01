@@ -29,6 +29,12 @@
 .st-sub { height: 1.45em; margin-top: 0.1rem; font-size: clamp(0.84rem, 3.9vw, 0.98rem); line-height: 1.45; color: var(--muted); }
 .st-title .ul-rc { color: #7447c9; }
 
+/* at the start: a wide double chevron at the bottom, pulsing, to say "scroll"; it fades as scrolling begins */
+.st-hint { position: fixed; left: 50%; bottom: max(1rem, env(safe-area-inset-bottom)); z-index: 4; width: 5.5rem; height: 2.6rem; margin-left: -2.75rem; border: none; background: none; padding: 0; color: #2f66d0; cursor: pointer; }
+.st-hint svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; animation: st-hint 1.4s ease-in-out infinite; }
+@keyframes st-hint { 0%, 100% { transform: translateY(0); opacity: 0.55; } 50% { transform: translateY(7px); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .st-hint svg { animation: none; } }
+
 /* the panels: each one pinned while scrolling plays it, then carried away by the next */
 .st-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 .st-panel { position: relative; }
