@@ -63,7 +63,7 @@ body:not(.lc) .card .pill.contested { display: none; }
   .v-phase .v-step:only-of-type::before { display: none; }
 
   /* The article strip, always in view between the timeline and the demo: its headline, and tapping opens it. */
-  .v-shell:not(.v-start) .v-article { order: 1; display: block !important; position: relative; flex: none !important; width: auto !important; height: 2.9rem !important;
+  .v-shell:not(.v-start) .v-article { order: 2; display: block !important; position: relative; flex: none !important; width: auto !important; height: 2.9rem !important;
     overflow: hidden; border-bottom: 1px solid var(--line); background: var(--paper); cursor: pointer; }
   .v-shell:not(.v-start) .v-article .viewer { display: block !important; height: 100%; }
   .v-shell:not(.v-start) .v-article .minimap { display: none !important; }
@@ -82,7 +82,7 @@ body:not(.lc) .card .pill.contested { display: none; }
   .v-article .paper p { font-size: 0.98rem; }
 
   /* The demo fills the width of the phone, and nothing in it is wider. */
-  .v-main { order: 2; flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 0.7rem 0.75rem 0; }
+  .v-main { order: 3; flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 0.7rem 0.75rem 0; }
   .v-main > .v-sec { margin-left: -0.75rem; margin-right: -0.75rem; padding-left: 0.75rem; padding-right: 0.75rem; }
   .v-tail { height: 45vh; }
   .v-desk { flex: 1; min-height: 0; }
@@ -172,4 +172,31 @@ body:not(.lc) .card .pill.contested { display: none; }
   .v-hint { font-weight: 700; }
   .ask-one .ask-doc { font-size: 0.85rem; }
   .card .headline { font-size: 1rem; }
+
+  /* ---------- the ReCCon demo moves on by scrolling ---------- */
+  /* No buttons to press on: scrolling is the progression (mobile.js presses them), and no replay or skip. */
+  body:not(.lc) .v-down, body:not(.lc) .v-details-on, body:not(.lc) .v-genbtn, body:not(.lc) .v-genpart.rc, body:not(.lc) .v-anim { display: none !important; }
+  body:not(.lc) .ask-one .ask-go { animation: none; }
+
+  /* The current-section ribbon, above the article strip, in the section's phase colour. */
+  .m-ribbon { order: 1; flex: none; padding: 0.45rem 0.85rem; border-bottom: 1px solid var(--line); border-left: 4px solid var(--m-phase, #6e6e73);
+    background: color-mix(in srgb, var(--m-phase, #6e6e73) 9%, var(--paper)); transition: background-color 0.5s ease, border-color 0.5s ease; }
+  .m-ribbon-t { font-size: 1rem; font-weight: 750; line-height: 1.3; animation: m-ribbon-in 0.35s ease both; }
+  @keyframes m-ribbon-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  body:not(.lc) #sec-article .v-title { display: none; }
+
+  /* The whole page below takes the current section's colour; the sections sit on it without their own. */
+  body:not(.lc) .v-main { background: color-mix(in srgb, var(--m-phase, #6e6e73) 6%, var(--bg)); transition: background-color 0.6s ease; }
+  body:not(.lc) .v-main > .v-sec { background: transparent; border-top: none; padding-top: 1rem; padding-bottom: 1rem; }
+  body:not(.lc) .v-main > #sec-article { padding-top: 0.2rem; padding-bottom: 0.1rem; }
+  body:not(.lc) .v-main > #sec-question { padding-top: 0.4rem; }
+  body:not(.lc) .v-main > .v-sec .v-head h2 { margin-top: 0; }
+
+  /* The fork: a tap is needed, and trying to scroll on raises the request. */
+  .m-fork { position: absolute; left: 50%; bottom: 1.1rem; z-index: 30; transform: translateX(-50%); white-space: nowrap; padding: 0.6rem 1.1rem; border-radius: 999px;
+    background: #7447c9; color: #fff; font-weight: 750; font-size: 0.95rem; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18); pointer-events: none; }
+  .m-fork.m-bump { animation: m-fork-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3) both; }
+  @keyframes m-fork-in { from { opacity: 0; transform: translate(-50%, 14px); } to { opacity: 1; transform: translate(-50%, 0); } }
+  .home-line.m-nudge { animation: m-nudge 1.4s ease-in-out infinite !important; }
+  @keyframes m-nudge { 0%, 100% { box-shadow: inset 0 0 0 0 rgba(116, 71, 201, 0); } 50% { box-shadow: inset 0 0 0 3px rgba(116, 71, 201, 0.55); } }
 }

@@ -357,7 +357,7 @@
     const rows = body.querySelector(".home-passage");
     S.investigated.add(id);
     rows.replaceWith(badgeHead(Home.sentences(ctxFor(), S.checks, { says: null, minis: false, current: id, onPick: (x) => Kit.go({ s: x }), flagged: S.flagged, tint: true, badge: () => true })));
-    if (slow) Present.later(() => { if (body.isConnected) play(body, true); }, Present.instant() ? 0 : 500); else play(body);
+    if (slow) Present.later(() => { if (body.isConnected) play(body, true); }, 500); else play(body);
   }
   // Plays the picked sentence's animation again (the replay button, or a newly clicked sentence).
   function replay() {
@@ -477,7 +477,6 @@
   // then the words, all in about a second and a half. `after` (the button on) appears once it is done.
   function stream(el, after, ms = 1500, done = null) {
     if (!el) return;
-    if (Present.instant()) { if (done) done(); return; } // going back: the text stays written out
     const words = el.textContent.split(/(\s+)/), n = words.length;
     el.textContent = "";
     el.classList.add("v-streaming");
@@ -488,12 +487,12 @@
     Present.later(() => {
       note.remove();
       const step = Math.max(8, ms / Math.max(1, n));
-      const t = setInterval(() => {
-        if (!el.isConnected) return clearInterval(t);
+      const t = Present.every(() => {
+        if (!el.isConnected) return t.stop();
         const w = 2 * Present.rate();
         el.append(words.slice(k, k + w).join(""));
         k += w;
-        if (k >= n) { clearInterval(t); el.classList.remove("v-streaming"); if (after) after.classList.remove("v-wait"); if (done) done(); }
+        if (k >= n) { t.stop(); el.classList.remove("v-streaming"); if (after) after.classList.remove("v-wait"); if (done) done(); }
       }, step * 2);
     }, 500);
   }
@@ -1017,24 +1016,24 @@
     for (const k of Object.keys(NODES)) delete NODES[k];
     Object.assign(S, { article, answers, q: null, n: null, prompt: null, pending: null, answer: null, checks: [], s: null, upto: 0, redrawAsk: null, chosen: null, openStack: null, stacksShown: false });
     history.replaceState(null, "", `#a=${a}`);
+    if (Present.is(a)) { Object.assign(S, { streamed: new Set(), picked: false, introDone: false, ulPlayed: false, prChains: false, prCard: 0, detailsOpen: false, after: null }); Present.reset(); }
     startPage();
   }
 
   // ---------- the presentation version (kit/present.js) ----------
 
   // The sample, its prompt, and the flagged sentence the overview opens on.
-  const PR = { sample: "3f9256db9f12cca5a54c173831cba06f", q: "summary", n: 50, s: "3f9256db9f12cca5a54c173831cba06f_n50-2" }; // the Eid pause: "both sides" vowed to resume
+  const PR = { sample: "", q: "summary", n: 0, s: "" };
   // Each chain's two claims, cut to the words that matter; the quoted words are the chain's own (its claims in
   //
-  const PR_SAYS = {
-    A: [["Pakistan “would immediately resume military operations with renewed intensity”."],
-      ["Afghanistan “would respond courageously to any aggression if threatened”, ", ["b", "“but did not explicitly vow to resume operations immediately”"], "."]],
-    B: [["Pakistani military operations “would immediately resume with renewed intensity”."],
-      ["Afghanistan’s spokesman “explicitly stated that his country would respond courageously to any aggression”."]],
-    C: [["Pakistani military operations “would immediately resume”."],
-      ["Afghanistan’s spokesman “stated that his country would respond courageously to any aggression”."]],
-  };
+  const PR_SAYS = {};
   const PR_HEADS = ["Claim 1", "Claim 2"];
+
+  // The training example on the Retraining card: on the presentation sample, the flagged sentence of this very
+  // answer with the span its training row marked false (sift_train.json: "Both sides") crossed out; elsewhere a
+  // fixed example from another summary.
+  const PR_SPAN = "";
+  const trainingExample = () => ragtruthExample();
   // Under the mini pipeline: each chain's score, then its two claims.
   function prChains(c, still = false) {
     const at = (d) => ({ style: `--d:${d}s` }), ks = Kit.chainOrder(c), lab = (k) => c.chain_labels[k] || k;
@@ -1053,25 +1052,30 @@
     if (S.s !== PR.s) { S.s = PR.s; S.investigated.add(PR.s); await refresh("home"); }
     const body = NODES.home && NODES.home.querySelector(".home");
     if (!body) return;
-    if (!body.querySelector(".pr-chains")) body.querySelector(".v-crux").after(prChains(check(), Present.instant()));
+    if (!body.querySelector(".pr-chains")) body.querySelector(".v-crux").after(prChains(check()));
   }
-  const card = (k, id) => ({ done: () => (S.prCard || 0) >= k || S.upto >= AT.compare, go: () => { S.prCard = k; if (S.ulStack) S.ulStack.goTo(id); } });
+  const card = (k, id) => ({ at: () => S.ulStack && S.ulStack.goTo(id), done: () => (S.prCard || 0) >= k || S.upto >= AT.compare, go: () => { S.prCard = k; if (S.ulStack) S.ulStack.goTo(id); } });
+  // Scrolls up to an element, never down (going back from the last step, whose view sits lower).
+  const upTo = (el, pad) => { const m = main(); if (!el || !m) return; const t = el.getBoundingClientRect().top - m.getBoundingClientRect().top + m.scrollTop - pad; if (t < m.scrollTop) m.scrollTo({ top: t, behavior: "smooth" }); };
+  const near = (sel, pad = 24) => () => scrollToEl(NODES.home && NODES.home.querySelector(sel), pad);
 
   Present.setup({ samples: [PR.sample], current: () => S.article && S.article.article_id,
-    land: () => { const id = SECTIONS[S.upto] && SECTIONS[S.upto].id; if (main() && NODES[id]) scrollTo(id); },
-    restart: () => { Object.assign(S, { streamed: new Set(), picked: false, introDone: false, ulPlayed: false, prChains: false, prCard: 0, detailsOpen: false, after: null }); return load(PR.sample); },
+    show: (where) => (typeof where === "function" ? where() : scrollTo(where)),
+    top: () => scrollTo("article"),
     steps: [
-      { done: () => !!main(), go: () => verticalPage() }, // "Review article with AI"
-      { done: () => S.q === PR.q || S.upto >= AT.answer, go: () => choose(PR.q, null) }, // the summary prompt
-      { done: () => S.n === PR.n || S.upto >= AT.answer, go: () => choose(PR.q, PR.n) }, // 50 words
-      { done: () => S.upto >= AT.answer, go: () => generate() }, // "Generate with Qwen3.5-9B base model"
-      { done: () => S.upto >= AT.home, go: () => { if (Present.instant()) S.introDone = true; return reveal("home"); } }, // "Verify model output with ReCCon"
-      { done: () => !!S.prChains || S.upto >= AT.unlearn, go: () => place(PR.s, true) }, // the flagged sentence: its mini pipeline plays, then the chains' deliberation slides in
-      { done: () => S.upto >= AT.unlearn, go: () => reveal("unlearn") }, // "Continue to unlearning"
+      { at: "article", done: () => !!main(), go: () => verticalPage() }, // "Review article with AI"
+      { at: "question", done: () => S.q === PR.q || S.upto >= AT.answer, go: () => choose(PR.q, null) }, // the summary prompt
+      { at: "question", done: () => S.n === PR.n || S.upto >= AT.answer, go: () => choose(PR.q, PR.n) }, // 50 words
+      { at: "answer", done: () => S.upto >= AT.answer, go: () => generate() }, // "Generate with Qwen3.5-9B base model"
+      { at: "home", done: () => S.upto >= AT.home, go: () => reveal("home") }, // "Verify model output with ReCCon"
+      { at: near(".v-crux"), done: () => !!S.prChains || S.upto >= AT.unlearn, go: () => place(PR.s, true) }, // the flagged sentence: its mini pipeline, then the chains' deliberation
+      { at: "unlearn", done: () => S.upto >= AT.unlearn, go: () => reveal("unlearn") }, // "Continue to unlearning"
       card(1, "flag"), card(2, "retrain"), card(3, "model"),
-      { done: () => S.upto >= AT.compare, go: () => reveal("compare") }, // "Generate new text with the unlearned model"
-      { done: () => !!S.after && S.streamed.has(`after:${S.after.answer.answer_id}`), go: () => { NODES.compare?.querySelector(".v-genbtn")?.click(); scrollToEl(NODES.compare?.querySelector(".v-fbox.unl"), 80); } }, // the unlearned model's response
-      { done: () => !!NODES.compare?.querySelector(".v-genwrap.done"), go: () => { NODES.compare?.querySelector(".v-genpart.rc")?.click(); NODES.compare?.querySelector(".v-moves")?.scrollIntoView({ behavior: "smooth", block: "end" }); } }, // "Verify new generation with ReCCon", then the scores before and after
+      { at: "compare", done: () => S.upto >= AT.compare, go: () => reveal("compare") }, // "Generate new text with the unlearned model"
+      { at: () => scrollToEl(NODES.compare?.querySelector(".v-fbox.unl"), 80), back: () => upTo(NODES.compare?.querySelector(".v-fbox.unl"), 80), done: () => !!S.after && S.streamed.has(`after:${S.after.answer.answer_id}`),
+        go: () => { NODES.compare?.querySelector(".v-genbtn")?.click(); scrollToEl(NODES.compare?.querySelector(".v-fbox.unl"), 80); } }, // the unlearned model's response
+      { at: () => NODES.compare?.querySelector(".v-moves")?.scrollIntoView({ behavior: "smooth", block: "end" }), done: () => !!NODES.compare?.querySelector(".v-genwrap.done"),
+        go: () => { NODES.compare?.querySelector(".v-genpart.rc")?.click(); NODES.compare?.querySelector(".v-moves")?.scrollIntoView({ behavior: "smooth", block: "end" }); } }, // "Verify new generation with ReCCon", then the scores before and after
     ],
   });
 

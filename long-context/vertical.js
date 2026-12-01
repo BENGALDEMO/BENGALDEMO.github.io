@@ -350,7 +350,6 @@
   // then the words, all in about a second and a half. `after` (the button on) appears once it is done.
   function stream(el, after, ms = 1500, done = null) {
     if (!el) return;
-    if (Present.instant()) { if (done) done(); return; } // going back: the text stays written out
     const words = el.textContent.split(/(\s+)/), n = words.length;
     el.textContent = "";
     el.classList.add("v-streaming");
@@ -1137,6 +1136,7 @@
     for (const k of Object.keys(NODES)) delete NODES[k];
     Object.assign(S, { article, answers, q: null, n: null, arms: {}, prompt: null, pending: null, answer: null, checks: [], s: null, upto: 0, redrawAsk: null, chosen: null, openStack: null, stacksShown: false, qOpen: false, factOn: null, wantGo: false });
     history.replaceState(null, "", `#a=${a}`);
+    if (Present.is(a)) { S.streamed = new Set(); S.pr = 0; Present.reset(); }
     startPage();
   }
 
@@ -1150,16 +1150,18 @@
   // The document dims while it moves, so the passing text is faint rather than vivid.
   const docPane = () => document.querySelector(".v-article");
   function dimFor(ms) { const pane = docPane(); if (!pane) return; pane.classList.add("pr-dim"); Present.later(() => pane.classList.remove("pr-dim"), ms); }
-  // A method's press: its paragraphs are marked at once, then 0.2 s later the document dims and moves.
-  function showMethod(n, then) {
+  // A method's press: its paragraphs are marked at once, then 0.2 s later the document dims and moves to its paragraph.
+  function methodTo(n, i, after) {
     if (S.n !== n) setArm(n);
-    Present.later(then, 200);
+    Present.later(() => { S.pickedChunk = i; S.drawChunks(); dimFor(1300); jumpTo(i); if (after) after(); }, 200);
   }
-  function fullScroll() { // Full context: the opening pages pass by, dimmed
-    showMethod("full", () => { const pane = docPane(); if (!pane) return; dimFor(2400); Present.scroll(pane, pane.clientHeight * 1.1, 2200); });
-  }
-  function methodTo(n, i, after) { // BM25 or attention: the method's paragraphs, then its chosen paragraph, dimmed on the way
-    showMethod(n, () => { S.pickedChunk = i; S.drawChunks(); dimFor(1300); jumpTo(i); if (after) after(); });
+  // Going back to a method: it is picked again, with its paragraph marked, but nothing scrolls.
+  function methodHere(n, i, after) {
+    clearPick();
+    if (S.n !== n) setArm(n);
+    if (i !== null) { S.pickedChunk = i; S.drawChunks(); docPane()?.querySelector(`.viewer .paper .lc-text [data-i="${i}"]`)?.classList.add("flash"); }
+    if (after) after();
+    scrollTo("chunks");
   }
   // Marks the keyword BM25 matched inside the BM25 paragraph, once the document has drawn it.
   function markKeyword(tries = 0) {
@@ -1176,9 +1178,11 @@
       }
     }
   }
-  // Clears the BM25 paragraph and its keyword marks, so nothing of it shows while attention retrieval comes in.
-  function unmarkBm25() {
-    if (S.pickedChunk !== null && S.pickedChunk !== undefined) pickChunk(S.pickedChunk);
+  // Clears the picked paragraph and the keyword marks, so nothing of one method shows while the next comes in.
+  function clearPick() {
+    S.pickedChunk = null;
+    if (S.drawChunks) S.drawChunks();
+    for (const x of document.querySelectorAll(".v-article .lc-text .flash")) x.classList.remove("flash");
     for (const m of document.querySelectorAll(".v-article mark.pr-kw")) m.replaceWith(m.textContent);
   }
   function openOverall() {
@@ -1193,18 +1197,22 @@
   }
 
   Present.setup({ samples: [PR.sample], current: () => S.article && S.article.article_id,
-    land: () => { const id = SECTIONS[S.upto] && SECTIONS[S.upto].id; if (main() && NODES[id]) scrollTo(id); },
-    restart: () => { S.streamed = new Set(); S.pr = 0; return load(PR.sample); },
+    show: (where) => (typeof where === "function" ? where() : scrollTo(where)),
+    top: () => scrollTo("article"),
     steps: [
-      { done: () => !!main(), go: () => verticalPage() }, // "Review large documents with AI"
-      { done: () => S.upto >= AT.question, go: () => reveal("question") }, // "Continue to Questions"
-      { done: () => S.upto >= AT.chunks, go: () => (S.q === PR.q && S.pending ? goOn() : choose(PR.q, false, true)) }, // the cybercrime question, then "Test Evidence Retrieval methods"
-      { done: sub(1), go: at(1, fullScroll) }, // Full context
-      { done: sub(2), go: at(2, () => methodTo("bm25", PR.bm25, markKeyword)) }, // BM25, its paragraph with "Council of Europe" marked
-      { done: sub(3), go: at(3, () => { unmarkBm25(); methodTo("attn", PR.attn); }) }, // attention retrieval, the BM25 marks cleared first
-      { done: () => S.upto >= AT.facts, go: () => reveal("facts") }, // "Compare how each method did"
-      { done: () => !!document.querySelector(".lc-ov.open") || S.streamed.has(`attn:${S.q}`), go: openOverall }, // "Overall Results"
-      { done: () => S.streamed.has(`attn:${S.q}`), go: generateAnswer }, // the attention retrieval model's response
+      { at: "article", done: () => !!main(), go: () => verticalPage() }, // "Review large documents with AI"
+      { at: "question", done: () => S.upto >= AT.question, go: () => reveal("question") }, // "Continue to Questions"
+      // the cybercrime question and "Test Evidence Retrieval methods"; Full context is picked on arrival
+      { at: "chunks", done: () => S.upto >= AT.chunks, go: () => (S.q === PR.q && S.pending ? goOn() : choose(PR.q, false, true)),
+        back: () => methodHere("full", null), again: () => methodHere("full", null) },
+      { at: "chunks", done: sub(1), go: at(1, () => methodTo("bm25", PR.bm25, markKeyword)), // BM25, its paragraph with "Council of Europe" marked
+        back: () => methodHere("bm25", PR.bm25, markKeyword), again: () => { clearPick(); scrollTo("chunks"); methodTo("bm25", PR.bm25, markKeyword); } },
+      { at: "chunks", done: sub(2), go: at(2, () => { clearPick(); methodTo("attn", PR.attn); }), // attention retrieval
+        back: () => methodHere("attn", PR.attn), again: () => { clearPick(); scrollTo("chunks"); methodTo("attn", PR.attn); } },
+      { at: "facts", done: () => S.upto >= AT.facts, go: () => reveal("facts") }, // "Compare how each method did"
+      { at: () => document.querySelector(".lc-ov")?.scrollIntoView({ behavior: "smooth", block: "center" }),
+        done: () => !!document.querySelector(".lc-ov.open") || S.streamed.has(`attn:${S.q}`), go: openOverall }, // "Overall Results"
+      { at: "answer", done: () => S.streamed.has(`attn:${S.q}`), go: generateAnswer }, // the attention retrieval model's response
     ],
   });
 
