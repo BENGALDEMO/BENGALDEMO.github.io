@@ -27,10 +27,10 @@ const Present = (() => {
     }
   }
   // The demo's finite CSS animations, held still and set to the clock. The first two sections, on screen
-  // when the demo opens, play by themselves.
+  // when the demo opens, and the full reasoning, opened by a tap, play by themselves.
   const scope = (a) => {
     const t = a.effect && a.effect.target;
-    return t && t.closest && t.closest(".v-main") && !t.closest("#sec-article, #sec-question");
+    return t && t.closest && t.closest(".v-main") && !t.matches(".v-main") && !t.closest("#sec-article, #sec-question, .v-details-body");
   };
   function syncAnimations() {
     if (!phone()) return;
@@ -75,6 +75,8 @@ const Present = (() => {
     reset: () => {}, // the presentation versions start a sample over; there are none here
     // for mobile.js: move the clock on, and what is still waiting on it
     advance: (ms) => { clock += ms; flush(); syncAnimations(); },
+    // finishes the held animations of an element and everything in it at once
+    release: (el) => { for (const a of [...live]) { const t = a.effect && a.effect.target; if (t && (t === el || el.contains(t))) { live.delete(a); a.finish(); } } },
     settled: () => !queue.length && !ticks.size && !live.size,
     liveTargets: () => [...live].map((a) => a.effect && a.effect.target).filter(Boolean),
     waiting: () => queue.length + ticks.size > 0,

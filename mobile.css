@@ -24,10 +24,7 @@ body:not(.lc) .v-text { white-space: pre-line; }
 /* The article strip's toggle and the cards' score line exist only on phones. */
 .m-arttoggle, .m-line { display: none; }
 
-/* The ReCCon library is the hand-picked articles alone: no filters, search or views, and no "Interesting" tag on each. */
-body:not(.lc) .library { grid-template-columns: minmax(0, 1fr); }
-body:not(.lc) .library .filters, body:not(.lc) .shelf-head .views { display: none; }
-body:not(.lc) .card .pill.contested { display: none; }
+
 
 /* ---------- phones ---------- */
 @media (max-width: 760px) {
@@ -63,7 +60,7 @@ body:not(.lc) .card .pill.contested { display: none; }
   .v-phase .v-step:only-of-type::before { display: none; }
 
   /* The article strip, always in view between the timeline and the demo: its headline, and tapping opens it. */
-  .v-shell:not(.v-start) .v-article { order: 2; display: block !important; position: relative; flex: none !important; width: auto !important; height: 2.9rem !important;
+  .v-shell:not(.v-start) .v-article { order: 1; display: block !important; position: relative; flex: none !important; width: auto !important; height: 2.9rem !important;
     overflow: hidden; border-bottom: 1px solid var(--line); background: var(--paper); cursor: pointer; }
   .v-shell:not(.v-start) .v-article .viewer { display: block !important; height: 100%; }
   .v-shell:not(.v-start) .v-article .minimap { display: none !important; }
@@ -154,19 +151,14 @@ body:not(.lc) .card .pill.contested { display: none; }
   .library { display: block; overflow-y: auto; }
   .library .filters, .shelf-head { display: none; }
   .shelf { padding: 0.9rem 0.75rem 2rem; overflow: visible; }
-  body:not(.lc) .shelf::before { content: "Interesting articles"; display: block; font-weight: 700; font-size: 1.1rem; margin: 0 0 0.7rem; }
+  body:not(.lc) .shelf::before { content: "Select an Article to begin"; display: block; font-weight: 700; font-size: 1.1rem; margin: 0 0 0.7rem; }
   .lc .shelf::before { content: "Documents"; display: block; font-weight: 700; font-size: 1.1rem; margin: 0 0 0.7rem; }
   .cards { grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
   .cards:has(.featured) .card:not(.featured) { display: none; }
   .card { padding: 0.75rem 0.85rem; gap: 0.35rem; }
-  .card .meta, .card .snippet { display: none; }
-  /* each card's two answers on a line from False to True: blue the base model's, orange the unlearned one's */
-  .card .m-line { display: flex; flex-direction: column; gap: 0.3rem; margin-top: 0.25rem; }
-  .m-ends { display: flex; align-items: center; gap: 0.5rem; font-size: 0.72rem; font-weight: 700; }
-  .m-track { position: relative; flex: 1; height: 4px; border-radius: 2px; background: linear-gradient(to right, #f3c4c4, #e6e6ea 50%, #bfe3cb); }
-  .m-track i { position: absolute; top: 50%; width: 0.8rem; height: 0.8rem; border-radius: 50%; transform: translate(-50%, -50%); border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12); }
-  .m-track i.b { background: #2f66d0; } .m-track i.u { background: #d97706; }
-  .m-key { font-size: 0.75rem; color: var(--muted); } .m-key .b { color: #2f66d0; font-weight: 650; } .m-key .u { color: #d97706; font-weight: 650; }
+  /* each card: its tags, headline and opening lines fading out; only the 12 picked articles, so no "Interesting" tag */
+  .card .meta, .card .pill.contested { display: none; }
+  .card .snippet { -webkit-line-clamp: 3; -webkit-mask-image: linear-gradient(to bottom, #000 35%, rgba(0, 0, 0, 0.15)); mask-image: linear-gradient(to bottom, #000 35%, rgba(0, 0, 0, 0.15)); font-size: 0.88rem; }
   .card:active { border-color: var(--ink); }
   /* what to do at the sentences, in bold */
   .v-hint { font-weight: 700; }
@@ -178,25 +170,34 @@ body:not(.lc) .card .pill.contested { display: none; }
   body:not(.lc) .v-down, body:not(.lc) .v-details-on, body:not(.lc) .v-genbtn, body:not(.lc) .v-genpart.rc, body:not(.lc) .v-anim { display: none !important; }
   body:not(.lc) .ask-one .ask-go { animation: none; }
 
-  /* The current-section ribbon, above the article strip, in the section's phase colour. */
-  .m-ribbon { order: 1; flex: none; padding: 0.45rem 0.85rem; border-bottom: 1px solid var(--line); border-left: 4px solid var(--m-phase, #6e6e73);
-    background: color-mix(in srgb, var(--m-phase, #6e6e73) 9%, var(--paper)); transition: background-color 0.5s ease, border-color 0.5s ease; }
-  .m-ribbon-t { font-size: 1rem; font-weight: 750; line-height: 1.3; animation: m-ribbon-in 0.35s ease both; }
-  @keyframes m-ribbon-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-  body:not(.lc) #sec-article .v-title { display: none; }
+  /* The current-section ribbon, under the article strip: the sections' own heading and grey line, on the page's
+     own colour so it reads as part of the page, held in place while the page scrolls under it. */
+  .m-ribbon { order: 2; flex: none; position: relative; z-index: 5; padding: 0.7rem 0.75rem 0.45rem;
+    background: color-mix(in srgb, var(--m-phase, #6e6e73) 6%, var(--bg)); transition: background-color 0.6s ease; }
+  .m-ribbon::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 0.9rem; pointer-events: none;
+    background: linear-gradient(color-mix(in srgb, var(--m-phase, #6e6e73) 6%, var(--bg)), transparent); transition: background 0.6s ease; }
+  .m-ribbon .v-head { margin: 0; }
+  .m-ribbon .v-head h2 { margin: 0; padding: 0; }
+  .m-ribbon .v-head .lead { margin-top: 0.2rem; }
+  .m-ribbon .m-in { animation: m-ribbon-in 0.45s ease both; }
+  @keyframes m-ribbon-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+  /* the page itself no longer repeats them */
+  body:not(.lc) .v-main #sec-article, body:not(.lc) .v-main .v-sec > .v-head, body:not(.lc) .v-main .v-tease, body:not(.lc) .v-main .v-hint { display: none !important; }
 
   /* The whole page below takes the current section's colour; the sections sit on it without their own. */
   body:not(.lc) .v-main { background: color-mix(in srgb, var(--m-phase, #6e6e73) 6%, var(--bg)); transition: background-color 0.6s ease; }
+  /* room below the newest part, so there is always further to scroll while the clock plays it */
+  body:not(.lc) .v-main { padding-bottom: 40vh; }
+  body:not(.lc) .v-main .v-tail { display: none; }
   body:not(.lc) .v-main > .v-sec { background: transparent; border-top: none; padding-top: 1rem; padding-bottom: 1rem; }
   body:not(.lc) .v-main > #sec-article { padding-top: 0.2rem; padding-bottom: 0.1rem; }
   body:not(.lc) .v-main > #sec-question { padding-top: 0.4rem; }
   body:not(.lc) .v-main > .v-sec .v-head h2 { margin-top: 0; }
 
-  /* The fork: a tap is needed, and trying to scroll on raises the request. */
-  .m-fork { position: absolute; left: 50%; bottom: 1.1rem; z-index: 30; transform: translateX(-50%); white-space: nowrap; padding: 0.6rem 1.1rem; border-radius: 999px;
-    background: #7447c9; color: #fff; font-weight: 750; font-size: 0.95rem; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18); pointer-events: none; }
-  .m-fork.m-bump { animation: m-fork-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3) both; }
-  @keyframes m-fork-in { from { opacity: 0; transform: translate(-50%, 14px); } to { opacity: 1; transform: translate(-50%, 0); } }
-  .home-line.m-nudge { animation: m-nudge 1.4s ease-in-out infinite !important; }
-  @keyframes m-nudge { 0%, 100% { box-shadow: inset 0 0 0 0 rgba(116, 71, 201, 0); } 50% { box-shadow: inset 0 0 0 3px rgba(116, 71, 201, 0.55); } }
+  /* The answer becomes the text that splits: the sentences' section takes the answer's place and look. */
+  #sec-answer.m-merged .v-bubble.model { display: none; }
+  #sec-answer.m-merged { padding-bottom: 0; }
+  #sec-home .v-intro .v-para { margin: 0; border-radius: 14px; border-bottom-left-radius: 4px; padding: 0.9rem 1rem;
+    background: color-mix(in srgb, #2f66d0 8%, white); }
+  #sec-home { padding-top: 0.7rem; }
 }

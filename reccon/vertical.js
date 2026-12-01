@@ -12,14 +12,6 @@
   const limitsOf = (q) => [...new Set(S.answers.filter((a) => a.arm === "base" && a.question_id === q).map((a) => a.n_words))].sort((a, b) => a - b);
   // The prompt as shown: its word limit rounded to the nearest ten (the model was asked the exact number).
   const shownPrompt = (q) => (q || "").replace(/within (\d+) words/, (_, n) => `within ${Math.round(n / 10) * 10} words`);
-  function cardLine(a) {
-    const sc = a.scores || {};
-    if (sc.base == null || sc.unlearned == null) return null;
-    const dot = (cls, v) => h("i", { class: cls, style: `left: ${(v * 100).toFixed(1)}%` });
-    return h("span", { class: "m-line" },
-      h("span", { class: "m-ends" }, h("span", { class: "false" }, "False"), h("span", { class: "m-track" }, dot("b", sc.base), dot("u", sc.unlearned)), h("span", { class: "true" }, "True")),
-      h("span", { class: "m-key" }, h("span", { class: "b" }, `Base ${fmt(sc.base)}`), " → ", h("span", { class: "u" }, `Unlearned ${fmt(sc.unlearned)}`)));
-  }
   function ragtruthExample() {
     const spans = ((S.answer && S.answer.ragtruth_spans) || []).slice().sort((x, y) => (y.label_type === "Evident Conflict") - (x.label_type === "Evident Conflict"));
     const span = spans[0];
@@ -980,12 +972,14 @@
       h("h3", {}, "Samples"),
       h("button", { class: `tag pill contested ${lib.contested ? "on" : ""}`, onclick: () => { lib.contested = !lib.contested; libraryPage(); } },
         h("span", {}, "Interesting Articles"), h("span", { class: "n" }, all.filter((a) => a.contested).length)),
+      group("Region", "region", counts(all.map((a) => a.region))),
+      group("Topic", "topic", counts(all.flatMap((a) => a.tags.topics))),
       group("Type", "type", counts(all.map((a) => a.tags.type))),
       h("button", { class: "clear", onclick: () => { lib = { ...lib, search: "", type: new Set(), topic: new Set(), region: new Set(), contested: false }; libraryPage(); } }, "Clear filters"));
     const shelf = h("section", { class: "shelf" });
     const VIEWS = {
       cards: (shown) => h("div", { class: "cards" }, shown.map((a) => h("button", { class: `card ${Present.is(a.article_id) ? "present" : ""} ${a.featured ? "featured" : ""}`, onclick: open(a) },
-        articlePills(a), h("span", { class: "headline" }, a.title), cardLine(a), h("span", { class: "meta" }, [a.outlet, fmtDate(a.published)].filter(Boolean).join(" · ")), h("span", { class: "snippet" }, a.snippet)))),
+        articlePills(a), h("span", { class: "headline" }, a.title), h("span", { class: "meta" }, [a.outlet, fmtDate(a.published)].filter(Boolean).join(" · ")), h("span", { class: "snippet" }, a.snippet)))),
       docs: (shown) => h("div", { class: "docs" }, shown.map((a) => h("button", { class: `doc ${Present.is(a.article_id) ? "present" : ""}`, onclick: open(a) },
         h("div", { class: "page" }, a.tags.type ? pill("type", a.tags.type) : null, h("div", { class: "headline" }, a.title), h("div", { class: "snippet" }, a.snippet)),
         h("div", { class: "meta" }, [a.outlet, a.published && shortDate(a.published)].filter(Boolean).join(" · "))))),

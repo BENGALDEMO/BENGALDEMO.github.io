@@ -1,12 +1,14 @@
 // Phones only: the article strip over the demo, the pipeline map made readable, and progression by scrolling.
 // The ReCCon demo moves on its scroll clock (present.js): scrolling plays what is on screen, the continue
-// buttons press themselves once everything above has played, and the page never scrolls by itself. The Long
-// Context demo still presses each continue button once it is scrolled into view.
+// buttons press themselves once everything above has played, the pipeline and the unlearning picture hold
+// the page still while scrolling plays them, and the page never scrolls by itself. The Long Context demo still
+// presses each continue button once it is scrolled into view.
 (() => {
   const phone = () => matchMedia("(max-width: 760px)").matches;
   const lc = () => document.body.classList.contains("lc");
   const main = () => document.querySelector(".v-main");
   const MS_PER_PX = 3; // how far the scroll clock moves per pixel scrolled
+  const HOLD_PX = 140; // how far to keep scrolling past a finished pipeline before the page moves again
 
   // ---------- the article strip ----------
   const thing = () => (lc() ? "document" : "article");
@@ -68,16 +70,55 @@
   let railTap = 0;
   addEventListener("pointerdown", (e) => { if (e.target.closest && e.target.closest(".v-rail")) railTap = Date.now(); }, true);
   // The page's own scrolls (to a new section, to the pipeline) are dropped; a tap on the rail still jumps.
+  let realScroll = null;
   function guard(m) {
     if (m.dataset.guarded) return;
     m.dataset.guarded = "1";
     const real = m.scrollTo.bind(m);
+    realScroll = real;
     m.scrollTo = (...args) => { if (!rc() || Date.now() - railTap < 900) real(...args); };
   }
-  // The clock moves only once the newest animated part has come up into the lower fifth of the screen.
+
+  // The pipeline and the unlearning picture lock the page: once one has scrolled up into place, the page holds
+  // still and scrolling plays it; when it has played (and a little more scrolling), the page moves again.
+  const LOCKS = ".v-crux:not(.still), .v-ua";
+  let locked = null, held = 0;
+  function lockable() {
+    const m = main(), v = m.getBoundingClientRect();
+    for (const el of m.querySelectorAll(LOCKS)) {
+      if (el.dataset.played) continue;
+      const busy = Present.liveTargets().some((t) => el.contains(t));
+      el.dataset.seen = el.dataset.seen || String(Date.now());
+      if (!busy) { if (Date.now() - Number(el.dataset.seen) > 600) el.dataset.played = "1"; continue; } // drawn still: nothing to play
+      const r = el.getBoundingClientRect();
+      if (r.height && (r.top <= v.top + v.height * 0.3 || r.bottom <= v.bottom - 8)) return el;
+    }
+    return null;
+  }
+  // Locking pins the picture at the same spot near the top of the screen, wherever the page had got to.
+  function lock(el) {
+    locked = el; held = 0;
+    const m = main(), v = m.getBoundingClientRect(), r = el.getBoundingClientRect();
+    const top = Math.max(0, m.scrollTop + r.top - v.top - v.height * 0.12);
+    adjusting = true;
+    (realScroll || m.scrollTo.bind(m))({ top, behavior: "smooth" });
+    setTimeout(() => { lastTop = m.scrollTop; adjusting = false; m.style.overflowY = "hidden"; }, 380);
+    document.body.classList.add("m-locked");
+  }
+  function unlock() {
+    if (locked) locked.dataset.played = "1";
+    locked = null;
+    const m = main();
+    if (m) m.style.overflowY = "";
+    document.body.classList.remove("m-locked");
+  }
+  const lockBusy = () => !!locked && (Present.liveTargets().some((t) => locked.contains(t)) || Present.waiting());
+
+  // The clock moves only once the newest animated part (outside a lock that has not yet taken hold) has come up
+  // into the lower fifth of the screen.
   function onScreen() {
     const m = main(), v = m.getBoundingClientRect(), line = v.bottom - v.height * 0.2;
-    const rects = Present.liveTargets().map((t) => t.getBoundingClientRect()).filter((r) => r.width || r.height);
+    const rects = Present.liveTargets().filter((t) => !t.closest(LOCKS)).map((t) => t.getBoundingClientRect()).filter((r) => r.width || r.height);
     if (rects.length) return rects.some((r) => r.top < line);
     if (!Present.waiting()) return false;
     const secs = m.querySelectorAll(".v-sec"), last = secs[secs.length - 1];
@@ -85,82 +126,136 @@
   }
   const atEnd = () => { const m = main(); return !!m && m.scrollTop + m.clientHeight >= m.scrollHeight - 4; };
   function feed(px) {
-    if (px > 0 && rc() && !document.body.classList.contains("m-article") && onScreen()) Present.advance(px * MS_PER_PX);
+    if (px <= 0 || !rc() || document.body.classList.contains("m-article")) return;
+    if (locked) {
+      if (!locked.isConnected) return unlock();
+      if (lockBusy()) Present.advance(px * MS_PER_PX);
+      else if ((held += px) > HOLD_PX) unlock();
+      return;
+    }
+    if (onScreen()) Present.advance(px * MS_PER_PX);
+    const el = lockable();
+    if (el) lock(el);
   }
-  let lastTop = 0, touchY = null, tries = 0;
+  let lastTop = 0, touchY = null;
   document.addEventListener("scroll", (e) => {
     const m = main();
     if (e.target !== m) return;
     const dy = m.scrollTop - lastTop;
     lastTop = m.scrollTop;
-    if (rc()) feed(dy); else if (dy > 0) lcAdvanceSoon();
+    if (rc()) { if (!adjusting) feed(dy); } else if (dy > 0) lcAdvanceSoon();
     ribbon();
   }, true);
-  // At the bottom, a swipe or wheel further down still moves the clock (and asks for a sentence at the fork).
+  // A swipe or wheel with nothing to scroll (at the bottom, or while locked) still moves the clock.
   addEventListener("touchstart", (e) => { touchY = e.touches[0].clientY; }, { passive: true });
   addEventListener("touchmove", (e) => {
     const y = e.touches[0].clientY, dy = touchY === null ? 0 : touchY - y;
     touchY = y;
-    if (dy > 0 && atEnd()) { if (rc()) { feed(dy); atFork(); } else lcAdvance(); }
+    if (dy > 0 && (locked || atEnd())) { if (rc()) feed(dy); else lcAdvance(); }
   }, { passive: true });
-  addEventListener("wheel", (e) => { if (e.deltaY > 0 && atEnd()) { if (rc()) { feed(e.deltaY); atFork(); } else lcAdvance(); } }, { passive: true });
+  addEventListener("wheel", (e) => { if (e.deltaY > 0 && (locked || atEnd())) { if (rc()) feed(e.deltaY); else lcAdvance(); } }, { passive: true });
 
   // The continue buttons, hidden on a phone, press themselves once everything above them has played.
   const NEXT = [".ask-one:not(.used)", ".v-down:not(:disabled):not(.v-wait)", ".v-details-bar:not(.v-hold) .v-details-on", ".v-genbtn", ".v-genpart.rc"];
   const pressed = new WeakSet();
   setInterval(() => {
-    if (!rc() || !Present.settled()) return;
+    if (!rc() || locked || !Present.settled()) return;
     const b = [...main().querySelectorAll(NEXT.join(","))].find((x) => !pressed.has(x));
-    if (b) { pressed.add(b); b.click(); }
+    if (b) { pressed.add(b); b.click(); return; }
+    pickSentence();
   }, 200);
-
-  // The fork: the sentences wait for a tap. Trying to scroll on raises the request, and a flagged sentence glows.
-  function atFork() {
+  // Once the sentences have their verdicts, the most telling one opens by itself: the article's flagged sentence.
+  // A tap on another still switches to it.
+  function pickSentence() {
     const home = document.querySelector("#sec-home");
-    if (!home || home.querySelector(".v-crux") || !home.querySelector(".v-picking") || !Present.settled()) return;
-    if (++tries < 2) return;
-    let toast = document.querySelector(".m-fork");
-    if (!toast) {
-      toast = document.createElement("div");
-      toast.className = "m-fork";
-      toast.textContent = "Tap a sentence to continue";
-      document.querySelector(".v-shell").append(toast);
-    }
-    toast.classList.remove("m-bump"); void toast.offsetWidth; toast.classList.add("m-bump");
+    if (!home || home.dataset.picked || home.querySelector(".v-crux") || !home.querySelector(".v-picking")) return;
+    home.dataset.picked = "1";
     const rows = [...home.querySelectorAll(".home-lines .home-line:not(.unchecked)")];
-    const row = rows.find((r) => r.querySelector(".home-flag-mark")) || rows[0];
-    for (const r of rows) r.classList.toggle("m-nudge", r === row);
+    const row = rows.find((r) => r.querySelector(".home-flag-mark")) || rows.find((r) => [...r.classList].includes("tint-false")) || rows[0];
+    if (row) row.click();
   }
-  function clearFork() {
-    if (document.querySelector("#sec-home .v-crux") || !document.querySelector("#sec-home")) {
-      document.querySelector(".m-fork")?.remove();
-      for (const r of document.querySelectorAll(".m-nudge")) r.classList.remove("m-nudge");
-      tries = 0;
+
+  // The answer becomes the text that splits: when the sentences' section begins, the answer's own text gives way
+  // to the same text in that section, in the same place on the screen.
+  let adjusting = false;
+  function merge() {
+    const ans = document.querySelector("#sec-answer"), home = document.querySelector("#sec-home"), para = home && home.querySelector(".v-para");
+    if (!ans || !para || ans.classList.contains("m-merged")) return;
+    const was = ans.querySelector(".v-bubble.model .v-text");
+    const before = was ? was.getBoundingClientRect().top : null;
+    Present.release(home);
+    ans.classList.add("m-merged");
+    if (before !== null) {
+      adjusting = true;
+      const m = main();
+      m.scrollTop += para.getBoundingClientRect().top - before;
+      lastTop = m.scrollTop;
+      requestAnimationFrame(() => { adjusting = false; });
     }
   }
 
-  // The current-section ribbon, above the article strip: the heading of the last section whose own heading has
-  // slid up under the strip, in its colours; the page below takes that section's phase colour.
-  let shown = null;
+  // Opening ReCCon's full reasoning grows the page below; closing it puts its button back where it was on the
+  // screen, so the page does not jump on into the next section.
+  document.addEventListener("click", (e) => {
+    if (!rc()) return;
+    const btn = e.target.closest && e.target.closest(".v-details-btn, .v-details-hide");
+    if (!btn) return;
+    const box = btn.closest(".v-details"), closing = btn.classList.contains("v-details-hide") ? !btn.closest(".v-details").querySelector(".stk.v-cards-off") : box && box.classList.contains("open");
+    if (!closing) return;
+    const anchor = box.querySelector(".v-details-btn") || btn, before = anchor.getBoundingClientRect().top;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const m = main();
+      adjusting = true;
+      m.scrollTop += anchor.getBoundingClientRect().top - before;
+      lastTop = m.scrollTop;
+      requestAnimationFrame(() => { adjusting = false; });
+    }));
+  }, true);
+
+  // ---------- the current-section ribbon ----------
+  // Under the article strip, in the sections' own heading style and the page's colour: the heading of the section
+  // being read, and under it its grey line (or, at the end of the answer, its question), which fade as they change.
+  // The headings themselves are not shown again in the page.
+  let shownTitle = null, shownSub = null;
+  function current() {
+    const m = main();
+    if (m.scrollTop < 24) return { sec: m.querySelector("#sec-article"), intro: true };
+    const line = m.getBoundingClientRect().top + m.clientHeight * 0.35;
+    let cur = null;
+    for (const sec of m.querySelectorAll(".v-sec:not(#sec-article)")) if (sec.getBoundingClientRect().top < line) cur = sec;
+    cur = cur || m.querySelector(".v-sec:not(#sec-article)");
+    // until the answer splits into its sentences, the text being read is still the answer
+    if (cur && cur.id === "sec-home" && !cur.querySelector(".home-lines")) cur = m.querySelector("#sec-answer") || cur;
+    return { sec: cur };
+  }
+  function nodes(el) { return el ? [...el.childNodes].map((n) => n.cloneNode(true)) : []; }
   function ribbon() {
     const shell = document.querySelector(".v-shell:not(.v-start)"), m = main();
     if (!shell || !m || !rc()) return;
     let el = shell.querySelector(":scope > .m-ribbon");
-    if (!el) { el = document.createElement("div"); el.className = "m-ribbon"; shell.prepend(el); shown = null; }
-    const top = m.getBoundingClientRect().top;
-    let cur = m.querySelector(".v-sec");
-    for (const sec of m.querySelectorAll(".v-sec")) {
-      const hd = sec.id === "sec-article" ? null : sec.querySelector(".v-head h2");
-      if (hd && hd.getBoundingClientRect().top < top + 2) cur = sec;
+    if (!el) {
+      el = document.createElement("div");
+      el.className = "m-ribbon";
+      el.innerHTML = '<div class="v-head"><h2></h2><p class="lead"></p></div>';
+      shell.prepend(el);
+      shownTitle = shownSub = null;
     }
-    if (!cur || cur === shown) return;
-    shown = cur;
-    const title = document.createElement("div");
-    title.className = "m-ribbon-t";
-    if (cur.id === "sec-article") title.textContent = "Reasoning Chain Consistency Demo";
-    else for (const n of cur.querySelector(".v-head h2").childNodes) title.append(n.cloneNode(true));
-    el.replaceChildren(title);
-    shell.style.setProperty("--m-phase", getComputedStyle(cur).getPropertyValue("--phase").trim() || "#6e6e73");
+    const { sec, intro } = current();
+    if (!sec) return;
+    let title, sub;
+    if (intro) {
+      title = [document.createTextNode("Reasoning Chain Consistency Demo")];
+      sub = nodes(sec.querySelector(".v-tagline"));
+    } else {
+      title = nodes(sec.querySelector(".v-head h2"));
+      const tease = sec.querySelector(".v-tease:not(.v-wait)");
+      sub = tease ? nodes(tease) : nodes(sec.querySelector(".v-head .lead"));
+    }
+    const tKey = (intro ? "intro" : sec.id), sKey = sub.map((n) => n.textContent).join("");
+    const h2 = el.querySelector("h2"), lead = el.querySelector(".lead");
+    if (tKey !== shownTitle) { shownTitle = tKey; h2.replaceChildren(...title); h2.classList.remove("m-in"); void h2.offsetWidth; h2.classList.add("m-in"); }
+    if (sKey !== shownSub) { shownSub = sKey; lead.replaceChildren(...sub); lead.hidden = !sKey; lead.classList.remove("m-in"); void lead.offsetWidth; lead.classList.add("m-in"); }
+    shell.style.setProperty("--m-phase", getComputedStyle(sec).getPropertyValue("--phase").trim() || "#6e6e73");
   }
 
   // ---------- the Long Context demo: a continue button presses itself once scrolled fully into view ----------
@@ -182,10 +277,11 @@
     strip();
     for (const svg of document.querySelectorAll("svg.cx-map:not([data-fit])")) fitCrux(svg);
     const m = main();
-    if (m && phone() && !lc()) guard(m);
+    if (!m) { unlock(); return; }
+    if (phone() && !lc()) { guard(m); merge(); }
+    if (locked && !locked.isConnected) unlock();
     ribbon();
-    clearFork();
   }
-  new MutationObserver(sync).observe(document.getElementById("app") || document.body, { childList: true, subtree: true });
+  new MutationObserver(sync).observe(document.getElementById("app") || document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
   sync();
 })();
