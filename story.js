@@ -142,7 +142,9 @@
         h("span", { class: "ask-doc" }, article.text.split(/\n+/).map((l) => l.trim()).filter(Boolean).slice(0, 4).join("\n"))),
       h("span", { class: "ask-go", "aria-hidden": "true" }));
     prompt.querySelector(".ask-go").innerHTML = '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>'; // Lucide "search" (ISC licence)
-    const me = h("div", { class: "v-bubble me st-me" }, rounded(base.question));
+    // the prompt as given: the instruction, then the article's opening lines fading out
+    const opening = () => h("span", { class: "st-bdoc" }, article.text.split(/\n+/).map((l) => l.trim()).filter(Boolean).slice(0, 4).join("\n"));
+    const me = h("div", { class: "v-bubble me st-me" }, h("span", {}, rounded(base.question)), opening());
     const ans = words(base.text, base.sentences);
     const bubble = h("div", { class: "v-bubble model st-model" }, h("div", { class: "v-lab" }, NAMES[base.model] || base.model), ans.p);
     const rowsBox = h("div", { class: "st-rows" });
@@ -254,7 +256,7 @@
 
     // 4. the unlearned model's answer to the same prompt, ReCCon's verdicts on it, and the two answers' scores
     const P4 = panel(1.8);
-    const me2 = h("div", { class: "v-bubble me" }, rounded(base.question));
+    const me2 = h("div", { class: "v-bubble me st-me2" }, h("span", {}, rounded(base.question)), opening());
     const ans2 = unl ? words(unl.text, unl.sentences) : null;
     const bubble2 = unl ? h("div", { class: "v-bubble model st-model unl" }, h("div", { class: "v-lab" }, NAMES[unl.model] || unl.model), ans2.p) : h("p", { class: "muted" }, "The unlearned model gave no answer to this prompt.");
     const m0 = mean(bc), m1 = mean(uc);
@@ -262,7 +264,8 @@
     const line = h("div", { class: "st-line" }, h("h3", {}, "ReCCon's scores, before and after"),
       h("div", { class: "st-line-row" }, h("span", { class: "false" }, "False"), h("div", { class: "st-track-l" }, dotB, dotU), h("span", { class: "true" }, "True")),
       h("p", { class: "st-line-key" }, h("span", { class: "b" }, `Base ${m0 === null ? "–" : fmt(m0)}`), " → ", h("span", { class: "u" }, `Unlearned ${m1 === null ? "–" : fmt(m1)}`)));
-    const back = h("button", { class: "v-backlib", onclick: () => { location.hash = ""; location.reload(); } }, "← Back to all articles");
+    const back = h("div", { class: "st-backs" }, h("button", { class: "v-backlib", onclick: () => { location.hash = ""; location.reload(); } }, "← Back to all articles"),
+      h("a", { class: "v-backlib", href: "../" }, "← Back to Home page"));
     P4.inner.append(me2, bubble2, line, back);
     const ucOf = (id) => uc.find((c) => c.statement_id === id);
 
@@ -358,7 +361,7 @@
       const split = ease(seg(f1, 0.57, 0.68));
       const meGone = ease(seg(f1, 0.55, 0.6));
       me.style.opacity = String(shown * (1 - meGone));
-      me.style.maxHeight = `${(1 - meGone) * 8}rem`;
+      me.style.maxHeight = `${(1 - meGone) * 12}rem`;
       me.style.marginBottom = `${(1 - meGone) * 0.7}rem`;
       bubble.style.visibility = split >= 1 ? "hidden" : "";
       bubble.style.opacity = String(shown * (split > 0 ? 1 - clamp(split * 4) : 1));

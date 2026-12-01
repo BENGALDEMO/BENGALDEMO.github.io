@@ -49,12 +49,34 @@
       b.setAttribute("aria-label", close ? "Close the document" : label());
     }
   }
+  let nudged = false;
   function enterExplore() {
     if (exploring()) return;
     const m = main();
     exploreTop = m ? m.scrollTop : 0;
     document.body.classList.add("m-explore", "m-article");
     syncToggle();
+    if (!nudged) { nudged = true; setTimeout(nudge, 700); }
+  }
+  // The first time only: the document drifts slowly down and eases to a stop, to show it can be scrolled; a touch
+  // on it stops the drift at once.
+  function nudge() {
+    const a = document.querySelector(".v-article");
+    if (!a || !exploring()) return;
+    const pane = [a, ...a.querySelectorAll("*")].find((e) => e.scrollHeight > e.clientHeight + 40 && /(auto|scroll)/.test(getComputedStyle(e).overflowY));
+    if (!pane) return;
+    const from = pane.scrollTop, by = Math.min(320, pane.scrollHeight - pane.clientHeight - from), t0 = performance.now(), ms = 2600;
+    let stop = false;
+    const halt = () => { stop = true; };
+    pane.addEventListener("touchstart", halt, { once: true, passive: true });
+    pane.addEventListener("wheel", halt, { once: true, passive: true });
+    const step = (now) => {
+      if (stop || !exploring()) return;
+      const k = Math.min(1, (now - t0) / ms), e = 1 - (1 - k) ** 3;
+      pane.scrollTop = from + by * e;
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
   }
   function exitExplore() {
     document.body.classList.remove("m-explore");
@@ -279,14 +301,15 @@
     if (e.target !== m) return;
     const dy = m.scrollTop - lastTop;
     lastTop = m.scrollTop;
-    if (rc()) { if (!adjusting) feed(dy); } else if (dy > 0 && Date.now() - gesture < 900) lcAdvanceSoon(); // the Long Context demo: only the viewer's own scrolling
+    if (rc()) { if (!adjusting) feed(dy); } else if (dy < 0) pull = 0; // the Long Context demo moves on only by pulling at the bottom
     ribbon();
     lcRibbon();
     lcFacts();
   }, true);
   // A swipe or wheel with nothing to scroll (at the bottom, or while locked) still moves the clock.
   let gesture = 0, startY = null;
-  addEventListener("touchstart", (e) => { touchY = startY = e.touches[0].clientY; }, { passive: true }); // a tap is not a scroll
+  let startAtEnd = false, endSince = 0;
+  addEventListener("touchstart", (e) => { touchY = startY = e.touches[0].clientY; pull = 0; startAtEnd = atEnd(); }, { passive: true }); // a tap is not a scroll
   let tapAt = 0;
   addEventListener("click", () => { tapAt = Date.now(); }, true);
   addEventListener("touchmove", (e) => {
@@ -294,13 +317,14 @@
     const y = e.touches[0].clientY, dy = touchY === null ? 0 : touchY - y;
     touchY = y;
     if (dy > 0 && rc() && (locked || atEnd())) feed(dy);
+    if (dy > 0 && !rc() && lc() && startAtEnd && atEnd()) lcPull(dy); // only a swipe begun at the bottom
   }, { passive: true });
-  // the Long Context demo, as before: a swipe up with nothing left to scroll presses the button in view
-  addEventListener("touchend", (e) => {
-    if (!rc() && startY !== null && startY - e.changedTouches[0].clientY > 40 && atEnd()) lcAdvance();
-    startY = null;
+  addEventListener("touchend", () => { startY = null; }, { passive: true });
+  addEventListener("wheel", (e) => {
+    gesture = Date.now();
+    if (!atEnd()) endSince = 0; else if (!endSince) endSince = Date.now();
+    if (e.deltaY > 0 && (locked || atEnd())) { if (rc()) feed(e.deltaY); else if (lc() && Date.now() - endSince > 500) lcPull(e.deltaY); }
   }, { passive: true });
-  addEventListener("wheel", (e) => { gesture = Date.now(); if (e.deltaY > 0 && (locked || atEnd())) { if (rc()) feed(e.deltaY); else lcAdvance(); } }, { passive: true });
 
   // The continue buttons, hidden on a phone, press themselves once everything above them has played.
   const NEXT = [".ask-one:not(.used)", ".v-down:not(:disabled):not(.v-wait)", ".v-details-bar:not(.v-hold) .v-details-on", ".v-genbtn", ".v-genpart.rc"];
@@ -405,10 +429,19 @@
     shell.style.setProperty("--m-phase", getComputedStyle(sec).getPropertyValue("--phase").trim() || "#6e6e73");
   }
 
-  // ---------- the Long Context demo: a continue button presses itself once scrolled fully into view ----------
+  // ---------- the Long Context demo: pulling on at the bottom presses the continue button in view ----------
+  // Ordinary scrolling never moves the demo on (it once did, and skipped Evidence Retrieval: the page's own scroll
+  // brought the next button into view, and the next swipe pressed it). Only a pull of PULL_PX at the very bottom
+  // of the page does, and never just after a tap; the button can always be tapped too.
   const LC_NEXT = [".v-down:not(:disabled):not(.v-wait)", ".v-genbtn"];
-  let cooldown = 0;
-  const lcAdvanceSoon = () => requestAnimationFrame(lcAdvance);
+  const PULL_PX = 200;
+  let cooldown = 0, pull = 0;
+  function lcPull(px) {
+    pull += px;
+    if (pull < PULL_PX) return;
+    pull = 0;
+    lcAdvance();
+  }
   function lcAdvance() {
     const m = main();
     if (!m || !phone() || !lc() || Date.now() < cooldown || Date.now() - tapAt < 1500 || document.body.classList.contains("m-article")) return; // not while the page moves after a tap

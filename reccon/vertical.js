@@ -271,7 +271,7 @@
       } else requestAnimationFrame(() => check(false));
       const hd = head(sec, [h("span", { class: "v-hagain" }, "Generate"), " new text for review"], "Generate using the same article and input prompt to compare the original model and Unlearned model");
       return [hd, h("div", { class: "v-prompt" }, h("div", { class: "v-prompt-k" }, "Input prompt"), h("p", {}, shownPrompt(S.answer.question))), reply, line,
-        h("button", { class: "v-backlib", onclick: libraryPage }, "← Back to all documents")];
+        h("button", { class: "v-backlib", onclick: libraryPage }, "← Back to all documents"), h("a", { class: "v-backlib v-home", href: "../" }, "← Back to Home page")];
     },
   };
 

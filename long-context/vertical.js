@@ -205,7 +205,7 @@
       return [head(sec, [h("span", { class: "v-hgen" }, "Generate"), " model answer with ", h("span", { class: "v-hev" }, "evidence")], "View how the model responded, given the selected evidence."),
         h("div", { class: "lc-modelrow" }, h("span", {}, "Answer written by"), h("span", { class: "v-lab lc-model" }, modelName(a.model))),
         h("div", { class: "v-outs" }, box),
-        h("button", { class: "v-backlib", onclick: libraryPage }, "← Back to all documents")];
+        h("button", { class: "v-backlib", onclick: libraryPage }, "← Back to all documents"), h("a", { class: "v-backlib v-home", href: "../" }, "← Back to Home page")];
     },
 
     // The check of the clicked sentence, as the unlearning demo now has it: the sentence, ReCCon's crux as a

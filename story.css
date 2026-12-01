@@ -108,6 +108,12 @@
 .st-track-l i.b { background: #2f66d0; } .st-track-l i.u { background: #d97706; }
 .st-line-key { margin: 0.5rem 0 0; font-size: 0.85rem; } .st-line-key .b { color: #2f66d0; font-weight: 700; } .st-line-key .u { color: #d97706; font-weight: 700; }
 .st .v-backlib { display: block; margin: 1.6rem auto 0; }
+.st .st-backs { display: flex; flex-direction: column; align-items: center; }
+.st .st-backs .v-backlib + .v-backlib { margin-top: 0.6rem; text-decoration: none; }
+/* the prompt bubbles: the instruction, then the article's opening fading out */
+.st-me, .st-me2 { display: flex; flex-direction: column; gap: 0.35rem; }
+.st-bdoc { white-space: pre-line; color: var(--muted); font-size: 0.85rem; line-height: 1.45; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, #000 35%, rgba(0, 0, 0, 0.15)); mask-image: linear-gradient(to bottom, #000 35%, rgba(0, 0, 0, 0.15)); }
 
 /* sheets over the page: the article, and the full reasoning */
 .st-sheet { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; width: 100vw; max-width: 100%; overflow: hidden; background: var(--paper); animation: st-up 0.28s ease both; }

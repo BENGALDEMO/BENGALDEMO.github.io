@@ -21,6 +21,8 @@ body:not(.lc) .v-text { white-space: pre-line; }
 @keyframes ask-glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(47, 102, 208, 0.5); } 50% { box-shadow: 0 0 0 10px rgba(47, 102, 208, 0); } }
 @media (prefers-reduced-motion: reduce) { .ask-one .ask-go { animation: none; box-shadow: 0 0 0 4px rgba(47, 102, 208, 0.25); } }
 
+/* at the end of each demo, the way back to Home under the way back to the documents */
+a.v-backlib.v-home { margin-top: 0.4rem; text-decoration: none; text-align: center; }
 /* the Long Context demo: "evidence" in the retrieval colour */
 .v-hev { color: #0891b2; }
 
@@ -260,4 +262,9 @@ body:not(.lc) .v-text { white-space: pre-line; }
   .lc .m-hero-k { margin: 0.4rem 0 0.3rem; font-size: 0.95rem; color: var(--ink); }
   /* the answer's heading is longer: a little smaller so it stays on one line */
   .lc .m-rib-t { font-size: clamp(0.95rem, 4.4vw, 1.2rem); }
+
+  /* the article and document selection screens locked to the phone's width */
+  .library, .library .shelf, .library .cards, .library .card { max-width: 100%; overflow-x: hidden; }
+  .library { touch-action: pan-y; }
+  .library .card .headline, .library .card .snippet { overflow-wrap: anywhere; }
 }
