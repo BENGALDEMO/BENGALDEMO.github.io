@@ -98,9 +98,9 @@
     const strip = h("button", { class: "st-strip", onclick: () => sheet("The article", h("article", { class: "paper" }, h("h1", {}, article.title), Kit.paragraphs(article.text).map((p) => h("p", {}, p)))) },
       h("span", {}, article.title), h("span", { class: "st-chev", "aria-hidden": "true" }));
     strip.querySelector(".st-chev").innerHTML = '<svg viewBox="0 0 24 24"><path d="m7 6 5 5 5-5"/><path d="m7 13 5 5 5-5"/></svg>'; // Lucide "chevrons-down" (ISC licence)
-    const row = (cls) => h("div", { class: `st-row ${cls}` }, h("div", { class: "st-line-a" }), h("div", { class: "st-line-b" }));
-    const titleRow = row("st-title"), subRow = row("st-sub");
-    const ribbon = h("div", { class: "st-ribbon v-head" }, titleRow, subRow);
+    const card = () => h("div", { class: "st-card" }, h("div", { class: "st-title" }, h("span")), h("div", { class: "st-sub" }, h("span")));
+    const A = card(), B = card();
+    const ribbon = h("div", { class: "st-ribbon v-head" }, h("div", { class: "st-win" }, A, B));
     const scroll = h("div", { class: "st-scroll" });
     const track = h("div", { class: "st-track" });
     scroll.append(track);
@@ -151,7 +151,7 @@
     const P2 = panel(1.5);
     const chosen = h("div", { class: "st-chosen" });
     const cruxBox = h("div", { class: "st-crux" });
-    const more = h("button", { class: "about-link st-more", onclick: () => full() }, h("span", { class: "about-icon" }, "!"), "See ReCCon's full reasoning");
+    const more = h("button", { class: "about-link st-more", onclick: () => full("chains") }, h("span", { class: "about-icon" }, "!"), "See ReCCon's full reasoning");
     const evidence = h("div", { class: "st-evidence" });
     P2.inner.append(chosen, cruxBox, evidence, more);
     let scrubCrux = () => {};
@@ -160,6 +160,12 @@
       chosen.replaceChildren(h("p", {}, c ? c.scores.original || c.scores.statement : ""), c ? badge(c.scores.reccon) : "");
       const el = c ? window.RCV.crux(c, false) : h("p", { class: "muted" }, "No ReCCon check for this sentence.");
       cruxBox.replaceChildren(el);
+      el.addEventListener("click", (e) => {
+        const t = e.target;
+        if (!t.closest || !t.closest("svg")) return;
+        const stack = t.closest(".cx-chain") ? "chains" : t.closest(".cx-box.start") || /^Sentence$/.test(t.textContent) ? "rewrite" : "judge";
+        full(stack);
+      });
       scrubCrux = c ? scrubber(el) : () => {};
       evidence.replaceChildren(...(c ? chainsOf(c) : []));
       requestAnimationFrame(update);
@@ -168,24 +174,28 @@
     // claims it rested on (the contradicting ones first).
     function chainsOf(c) {
       const judge = (c.judge && c.judge.chains) || {};
+      const top = Math.max(...Object.values(judge).map((j) => j.t ?? 1), 0);
+      const role = (k) => (!judge[k] ? "" : judge[k].t >= top - 0.05 ? "lead" : judge[k].t < top * 0.5 ? "dim" : "");
       return Kit.chainOrder(c).map((k) => {
         const ch = c.chains.chains[k], j = judge[k] || {}, claims = ((c.claims || {})[k] || {}).claims || [];
         const sorted = [...claims.filter((x) => x.relation === "contradict"), ...claims.filter((x) => x.relation !== "contradict")].slice(0, 2);
-        return h("div", { class: "st-chain" },
+        return h("button", { class: `st-chain ${role(k)}`, onclick: () => full("chains") },
           h("div", { class: "st-chain-h" }, h("b", {}, `Chain ${c.chain_labels[k] || k}`), h("span", { class: "muted" }, Kit.modelName(ch.model || "")),
             h("span", { class: ch.p_true >= 0.5 ? "true" : "false" }, fmt(ch.p_true)), j.t !== undefined ? h("span", { class: "st-w8" }, `weight ${fmt(j.t)}`) : null),
-          j.why ? h("p", { class: "st-why" }, j.why) : null,
           sorted.length ? h("ul", { class: "st-claims" }, sorted.map((x) => h("li", { class: x.relation === "contradict" ? "false" : x.relation === "support" ? "true" : "" }, x.text))) : null);
       });
     }
-    function full() {
+    // The full reasoning in a sheet: the full map, whose boxes open their stage below it, and the stages; `stack`
+    // opens one of them at once (chains for a chain, the judge for a weight or the final score).
+    function full(stack = null) {
       const c = checkOf(picked);
       if (!c) return;
       const mapEl = h("div", { class: "home still v-map" }, Home.map(c));
       let st = null;
-      try { st = Stacks.build(c, { nav: "plain", find: Home.find }); Home.onBox = (id) => st && st.goTo(id); } catch { st = null; }
+      const go = (id) => { if (!st) return; st.goTo(id); requestAnimationFrame(() => st.el.querySelector(".stk-card.open, .stk-card[open]")?.scrollIntoView({ block: "start" })); };
+      try { st = Stacks.build(c, { nav: "plain", find: Home.find }); Home.onBox = go; } catch { st = null; }
       sheet("ReCCon's full reasoning", h("p", { class: "st-sheet-s" }, c.scores.original || c.scores.statement), mapEl, st ? st.el : null);
-      requestAnimationFrame(() => Home.count(mapEl, true));
+      requestAnimationFrame(() => { Home.count(mapEl, true); if (stack) go(stack); });
     }
     function choose(id) {
       if (!id || id === picked) return;
@@ -195,7 +205,7 @@
     }
 
     // 3. unlearning: the desktop page's picture, then its three steps
-    const P3 = panel(1.4);
+    const P3 = panel(2.2);
     const ulMap = window.RCV.unlearnMap(NAMES[base.model] || base.model, () => {}, false);
     const span = (base.ragtruth_spans || []).slice().sort((x, y) => (y.label_type === "Evident Conflict") - (x.label_type === "Evident Conflict"))[0];
     let example = null;
@@ -245,24 +255,29 @@
     const key = (nodes) => nodes.map((x) => (x instanceof Node ? x.textContent : x)).join("");
     const put = (el, nodes) => el.replaceChildren(...nodes.map((x) => (x instanceof Node ? x.cloneNode(true) : x)));
     const shown = new Map();
-    function push(rowEl, from, to, k) {
-      const a = rowEl.firstChild, b = rowEl.lastChild, same = key(from) === key(to);
-      const show = (el, nodes) => { const kk = key(nodes); if (shown.get(el) !== kk) { put(el, nodes); shown.set(el, kk); } };
-      show(a, from);
-      show(b, same ? [] : to);
-      const t = same ? 0 : k;
-      a.style.transform = `translateY(${-t * 100}%)`;
-      b.style.transform = `translateY(${(1 - t) * 100}%)`;
+    function set(c, head) {
+      if (shown.get(c) === head) return;
+      shown.set(c, head);
+      put(c.querySelector(".st-title span"), head.title);
+      put(c.querySelector(".st-sub span"), head.sub);
     }
+    // The heading arriving pushes the one before up and out as one block; where only the grey line changes
+    // (the base model's answer and its question), only the grey line moves.
     function headings(y, P) {
       const at = HEADS.map((x) => x.at(P)), win = HEADS.map((x) => (typeof x.win === "function" ? x.win(P) : x.win));
       let i = 0;
       while (i + 1 < HEADS.length && at[i + 1] - win[i + 1] <= y) i++;
-      // i is the heading arriving (or arrived); k how far it has pushed the one before out
       const k = i > 0 && win[i] > 0 ? clamp((y - (at[i] - win[i])) / win[i]) : 1;
-      const from = i > 0 ? HEADS[i - 1] : HEADS[0], to = HEADS[i];
-      if (k >= 1 || i === 0) { push(titleRow, to.title, to.title, 0); push(subRow, to.sub, to.sub, 0); }
-      else { push(titleRow, from.title, to.title, k); push(subRow, from.sub, to.sub, k); }
+      const from = HEADS[Math.max(0, i - 1)], to = HEADS[i], moving = k < 1 && i > 0;
+      const same = moving && key(from.title) === key(to.title);
+      set(A, moving ? from : to);
+      set(B, to);
+      B.hidden = !moving;
+      B.querySelector(".st-title").style.visibility = same ? "hidden" : "";
+      A.style.transform = moving && !same ? `translateY(${-k * 100}%)` : "";
+      B.style.transform = moving && !same ? `translateY(${(1 - k) * 100}%)` : "";
+      A.querySelector(".st-sub span").style.transform = same ? `translateY(${-k * 100}%)` : "";
+      B.querySelector(".st-sub span").style.transform = same ? `translateY(${(1 - k) * 100}%)` : "";
       const phase = HEADS[k > 0.5 ? i : Math.max(0, i - 1)].phase;
       app.querySelector(".st").style.setProperty("--st", COLOR[phase]);
       document.body.dataset.phase = phase;
@@ -331,9 +346,9 @@
       // 3
       const f3 = local(P, 2, y);
       // the picture starts drawing as its panel comes up, so the panel never arrives empty
-      scrubUl(clamp((y - (P[2].top - 0.35 * L.V)) / (0.35 * L.V + 0.55 * P[2].len)));
-      steps.forEach((s, k) => { const v = seg(f3, 0.6 + k * 0.12, 0.7 + k * 0.12); s.style.opacity = String(v); s.style.transform = `translateY(${(1 - v) * 12}px)`; });
-      rise(P3, seg(f3, 0.55, 1));
+      scrubUl(clamp((y - (P[2].top - 0.35 * L.V)) / (0.35 * L.V + 0.38 * P[2].len)));
+      steps.forEach((s, k) => { const v = seg(f3, 0.45 + k * 0.1, 0.55 + k * 0.1); s.style.opacity = String(v); s.style.transform = `translateY(${(1 - v) * 12}px)`; });
+      rise(P3, seg(f3, 0.45, 0.85));
       // 4
       const f4 = local(P, 3, y);
       if (ans2) {

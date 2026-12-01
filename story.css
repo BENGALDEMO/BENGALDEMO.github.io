@@ -20,8 +20,11 @@
    ribbon never changes height; a new line slides up into each window and pushes the old one out */
 .st-ribbon { flex: none; position: relative; z-index: 3; margin: 0; padding: 0.55rem 0.75rem 0.5rem; background: inherit; }
 .st-ribbon::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: color-mix(in srgb, var(--st) 18%, transparent); }
-.st-row { position: relative; overflow: hidden; }
-.st-row > div { position: absolute; inset: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; will-change: transform; }
+.st-win { position: relative; overflow: hidden; }
+.st-card { will-change: transform; }
+.st-card + .st-card { position: absolute; inset: 0; }
+.st-title, .st-sub { overflow: hidden; white-space: nowrap; }
+.st-title > span, .st-sub > span { display: block; overflow: hidden; text-overflow: ellipsis; will-change: transform; }
 .st-title { height: 1.45em; font-size: clamp(1rem, 4.9vw, 1.25rem); font-weight: 700; line-height: 1.45; }
 .st-sub { height: 1.45em; margin-top: 0.1rem; font-size: clamp(0.84rem, 3.9vw, 0.98rem); line-height: 1.45; color: var(--muted); }
 .st-title .ul-rc { color: #7447c9; }
@@ -59,7 +62,10 @@
 .st-crux .cx-map, .st-crux .cx-caps { width: 100%; min-width: 0; height: auto; }
 /* the chains' evidence under the pipeline */
 .st-evidence { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.9rem; }
-.st-chain { padding: 0.6rem 0.75rem; border-radius: 10px; background: var(--paper); border: 1px solid var(--line); opacity: 0; }
+/* the chain cards, drawn as the pipeline draws its chains: the most credible outlined in purple, the doubtful faded */
+.st-chain { display: block; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; padding: 0.6rem 0.75rem; border-radius: 10px; background: var(--paper); border: 1.5px solid var(--line); opacity: 0; }
+.st-chain.lead { border-color: #7447c9; background: #f7f3fd; }
+.st-chain.dim .st-chain-h, .st-chain.dim .st-claims { opacity: 0.55; }
 .st-chain-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.55rem; font-size: 0.9rem; }
 .st-chain-h .true, .st-chain-h .false { font-weight: 800; }
 .st-w8 { margin-left: auto; font-size: 0.78rem; font-weight: 700; color: #7447c9; }

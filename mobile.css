@@ -89,7 +89,7 @@ body:not(.lc) .v-text { white-space: pre-line; }
     min-width: 0 !important; width: 100% !important; max-width: 100%; height: auto; }
   /* the pipeline map's labels, larger in its own units; its captions close to the same size */
   .cx-map .cx-head { font-size: 22px; } .cx-map .cx-t { font-size: 21px; } .cx-map .cx-tr { font-size: 20px; }
-  .cx-map .cx-tl.small { font-size: 16px; } .cx-map .cx-big { font-size: 36px; } .cx-map .cx-tc { font-size: 19px; } .cx-map .cx-tc.small { font-size: 15px; }
+  .cx-map .cx-tl.small { font-size: 16px; } body:not(.lc) .cx-map .cx-tl.small { font-size: 14px; } /* the ReCCon page's weights, clear of the pipes after them */ .cx-map .cx-big { font-size: 36px; } .cx-map .cx-tc { font-size: 19px; } .cx-map .cx-tc.small { font-size: 15px; }
   .cx-caps .cx-cap { font-size: 0.8rem; line-height: 1.3; }
   .home-sums .sum { font-size: 0.7rem; }
   .nl-scale { margin: 0 1.5rem; }
