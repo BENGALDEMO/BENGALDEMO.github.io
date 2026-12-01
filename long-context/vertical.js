@@ -382,7 +382,8 @@
   // The ask box, as in the kit: typing filters the questions and highlights the matching words, the arrow
   // keys move through them and Enter picks one. The list stays open; the picked question opens in place
   // to show its word limits, its input prompt and the button to generate.
-  const docQuestions = () => S.questions.filter((q) => q.article_id === S.article.article_id && S.answers.some((a) => a.question_id === q.question_id)); // each document has its own questions
+  const phoneQ = () => (matchMedia("(max-width: 760px)").matches && (S.articles.find((x) => x.article_id === S.article.article_id) || {}).phone_q) || null;
+  const docQuestions = () => S.questions.filter((q) => q.article_id === S.article.article_id && S.answers.some((a) => a.question_id === q.question_id) && (!phoneQ() || q.question_id === phoneQ())); // each document has its own questions
   // The document's size, as a badge: its pages, words and tokens side by side, each large (the "Three
   // numbers" option of lc-hero).
   function hero() {
@@ -1104,7 +1105,7 @@
       h("button", { class: "clear", onclick: () => { lib = { ...lib, search: "", type: new Set(), topic: new Set(), region: new Set(), contested: false }; libraryPage(); } }, "Clear filters"));
     const shelf = h("section", { class: "shelf" });
     const VIEWS = {
-      cards: (shown) => h("div", { class: "cards" }, shown.map((a) => h("button", { class: `card ${Present.is(a.article_id) ? "present" : ""}`, onclick: open(a) },
+      cards: (shown) => h("div", { class: "cards" }, shown.map((a) => h("button", { class: `card ${Present.is(a.article_id) ? "present" : ""} ${a.featured ? "featured" : ""}`, onclick: open(a) },
         articlePills(a), h("span", { class: "headline" }, a.title), h("span", { class: "meta" }, `${a.outlet} · ${num(a.words)} tokens`), h("span", { class: "snippet" }, a.snippet)))),
       docs: (shown) => h("div", { class: "docs" }, shown.map((a) => h("button", { class: `doc ${Present.is(a.article_id) ? "present" : ""}`, onclick: open(a) },
         h("div", { class: "page" }, a.tags.type ? pill("type", a.tags.type) : null, h("div", { class: "headline" }, a.title), h("div", { class: "snippet" }, a.snippet)),

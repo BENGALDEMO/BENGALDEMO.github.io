@@ -120,7 +120,7 @@
     return [
       { y: 0, title: ["Long Context Demo"], sub: ["Language Models struggle when provided too much context."] },
       { y: at("#sec-article .v-tease"), title: ["Long Context Demo"], sub: ["Can we improve performance by choosing the context?"] },
-      { y: at("#sec-question"), title: [nq > 1 ? "Select a question to test the model:" : "Let's test the model with a question:"], sub: ["We'll use this to test evidence retrieval"] },
+      { y: at("#sec-question"), title: [nq > 1 ? "Select a question to test the model:" : "Click the question to continue"], sub: ["We'll use this to test evidence retrieval"] },
       { y: at("#sec-chunks"), title: ev(), sub: ["Explore how each method retrieves evidence."] },
       { y: at("#sec-chunks .lc-opts", 0.5), title: ev(), sub: ["Click a retrieval method to see the evidence it selects!"] },
       { y: at("#sec-chunks .v-tease"), title: ev(), sub: ["Which method extracts the best info for the question?"] },

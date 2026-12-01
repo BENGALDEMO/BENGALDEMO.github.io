@@ -267,4 +267,7 @@ a.v-backlib.v-home { margin-top: 0.4rem; text-decoration: none; text-align: cent
   .library, .library .shelf, .library .cards, .library .card { max-width: 100%; overflow-x: hidden; }
   .library { touch-action: pan-y; }
   .library .card .headline, .library .card .snippet { overflow-wrap: anywhere; }
+
+  /* the Long Context question: a tap on it opens Evidence Retrieval, so no separate button */
+  .lc #sec-question > .v-down { display: none !important; }
 }
