@@ -143,17 +143,24 @@
     if (e.target !== m) return;
     const dy = m.scrollTop - lastTop;
     lastTop = m.scrollTop;
-    if (rc()) { if (!adjusting) feed(dy); } else if (dy > 0) lcAdvanceSoon();
+    if (rc()) { if (!adjusting) feed(dy); } else if (dy > 0 && Date.now() - gesture < 900) lcAdvanceSoon(); // the Long Context demo: only the viewer's own scrolling
     ribbon();
   }, true);
   // A swipe or wheel with nothing to scroll (at the bottom, or while locked) still moves the clock.
-  addEventListener("touchstart", (e) => { touchY = e.touches[0].clientY; }, { passive: true });
+  let gesture = 0, startY = null;
+  addEventListener("touchstart", (e) => { gesture = Date.now(); touchY = startY = e.touches[0].clientY; }, { passive: true });
   addEventListener("touchmove", (e) => {
+    gesture = Date.now();
     const y = e.touches[0].clientY, dy = touchY === null ? 0 : touchY - y;
     touchY = y;
-    if (dy > 0 && (locked || atEnd())) { if (rc()) feed(dy); else lcAdvance(); }
+    if (dy > 0 && rc() && (locked || atEnd())) feed(dy);
   }, { passive: true });
-  addEventListener("wheel", (e) => { if (e.deltaY > 0 && (locked || atEnd())) { if (rc()) feed(e.deltaY); else lcAdvance(); } }, { passive: true });
+  // the Long Context demo, as before: a swipe up with nothing left to scroll presses the button in view
+  addEventListener("touchend", (e) => {
+    if (!rc() && startY !== null && startY - e.changedTouches[0].clientY > 40 && atEnd()) lcAdvance();
+    startY = null;
+  }, { passive: true });
+  addEventListener("wheel", (e) => { gesture = Date.now(); if (e.deltaY > 0 && (locked || atEnd())) { if (rc()) feed(e.deltaY); else lcAdvance(); } }, { passive: true });
 
   // The continue buttons, hidden on a phone, press themselves once everything above them has played.
   const NEXT = [".ask-one:not(.used)", ".v-down:not(:disabled):not(.v-wait)", ".v-details-bar:not(.v-hold) .v-details-on", ".v-genbtn", ".v-genpart.rc"];

@@ -15,6 +15,11 @@
   .badge:hover { border-color: var(--ink); transform: translateY(-1px); }
   .badge .name { font-weight: 650; font-size: 1.15rem; }
   .badge .what { font-size: 0.95rem; color: var(--muted); }
+  .home-foot { width: 100%; max-width: 40rem; margin-top: 1rem; padding-top: 1.4rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.9rem; line-height: 1.55; }
+  .home-foot h2 { margin: 0 0 0.35rem; font-size: 0.78rem; font-weight: 750; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  .home-foot p { margin: 0; }
+  .home-foot section + section { margin-top: 1.1rem; }
+  .home-foot a { color: inherit; }
   @media (max-width: 40rem) { .badges { grid-template-columns: minmax(0, 1fr); width: 100%; } .home-page h1 { font-size: 1.4rem; } .badge .name { font-size: 1.2rem; } .badge .what { font-size: 1rem; } }
 </style>
 </head>
@@ -25,6 +30,20 @@
     <a class="badge" href="reccon/"><span class="name">ReCCon Demo</span><span class="what">Use the reasoning chains from multiple LLMs to verify the truthfulness of text.</span></a>
     <a class="badge" href="long-context/"><span class="name">Long Context Demo</span><span class="what">Utilize the attention heads from an LLM to select only the important evidence from documents that are too large for regular LLMs.</span></a>
   </div>
+  <footer class="home-foot">
+    <section>
+      <h2>Contacts</h2>
+      <p>Yang Zhang, IBM Research (<a href="mailto:yang.zhang2@ibm.com">yang.zhang2@ibm.com</a>)</p>
+      <p>Dan Gutfreund, IBM Research (<a href="mailto:dgutfre@us.ibm.com">dgutfre@us.ibm.com</a>)</p>
+      <p>Primary: IBM. Subcontractors: MIT, UC Santa Barbara, Michigan State University.</p>
+    </section>
+    <section>
+      <h2>Data</h2>
+      <p>ReCCon Demo: <a href="https://github.com/ParticleMedia/RAGTruth">RAGTruth</a> (Wu et al., 2023), under the MIT License: its news articles, Llama-2-7B-Chat summaries and hallucination labels.</p>
+      <p>Long Context Demo: documents from <a href="https://huggingface.co/datasets/THUDM/LongBench-v2">LongBench v2</a> (Bai et al., 2024), under the Apache License 2.0. Of its 139 questions, 133 were written by the ReCCon team and 6 adapted from LongBench v2.</p>
+      <p>Article and document texts remain the property of their original publishers.</p>
+    </section>
+  </footer>
 </main>
 </body>
 </html>

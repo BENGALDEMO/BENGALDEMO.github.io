@@ -1083,5 +1083,6 @@
       articles: [...articles.filter((x) => Present.is(x.article_id)), ...articles.filter((x) => !Present.is(x.article_id) && contested.has(x.article_id)), ...articles.filter((x) => !Present.is(x.article_id) && !contested.has(x.article_id))] });
     if (a) await load(a); else libraryPage();
   }
+  window.RCV = { crux, unlearnMap }; // for the phone story (story.js)
   start().catch((e) => document.getElementById("app").append(h("p", { class: "false" }, `Could not load the demo (${e.message}).`)));
 })();

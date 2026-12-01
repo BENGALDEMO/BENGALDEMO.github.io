@@ -2,7 +2,7 @@
 // On a phone (the ReCCon demo), scrolling is the clock: timers, intervals and the CSS animations in the demo
 // move forward only as far as the viewer has scrolled (mobile.js calls Present.advance).
 const Present = (() => {
-  const phone = () => !!document.body && matchMedia("(max-width: 760px)").matches && !document.body.classList.contains("lc"); // loaded in the head, before the body
+  const phone = () => !!document.body && matchMedia("(max-width: 760px)").matches && !document.body.classList.contains("lc") && !document.querySelector(".st"); // loaded in the head, before the body; the phone story (story.js) keeps its own time
   let clock = 0;
   const queue = [], ticks = new Set(), live = new Set(), tracked = new WeakMap();
 
