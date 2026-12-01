@@ -80,6 +80,7 @@
 /* 3: unlearning */
 .st-ua { margin-bottom: 0.6rem; }
 .st-ua svg { width: 100%; height: auto; }
+.st-ua .ua-mname { font-size: 11px; } /* the unlearned model's name, inside its pill */
 .st-step { padding: 0.65rem 0.8rem; margin-top: 0.55rem; border-radius: 12px; background: var(--paper); border: 1px solid var(--line); opacity: 0; }
 .st-step b { font-size: 1rem; }
 .st-step p { margin: 0.3rem 0 0; font-size: 0.92rem; line-height: 1.45; color: var(--ink); }
@@ -106,9 +107,14 @@
 .st-sheet { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; width: 100vw; max-width: 100%; overflow: hidden; background: var(--paper); animation: st-up 0.28s ease both; }
 /* locked to the phone's width: it scrolls only up and down, and nothing in it is wider than the screen */
 .st-sheet-body { overflow-x: hidden !important; overscroll-behavior: contain; touch-action: pan-y; }
-.st-sheet-body * { max-width: 100%; box-sizing: border-box; }
+.st-sheet-body svg, .st-sheet-body img, .st-sheet-body .home-map, .st-sheet-body .home-sums, .st-sheet-body .stk { max-width: 100%; }
 .st-sheet-body svg { height: auto; }
-.st-sheet .nl-scale { margin-left: 3.3rem; margin-right: 3.3rem; } /* room for its False and True labels, which sit outside it */
+/* the number line: room at each end for its False and True labels, drawn a little smaller and closer */
+.st-sheet .nl-scale { margin-left: 3rem; margin-right: 3rem; }
+.st-sheet .nl-side { font-size: 14px; top: 64px; }
+.st-sheet .nl-side.false { right: calc(100% + 0.45rem); } .st-sheet .nl-side.true { left: calc(100% + 0.45rem); }
+/* the full map's bars at their full length, not grown by a transform */
+.st-sheet .home-map .n rect.bar { transform: none !important; animation: none !important; }
 body.st-sheet-open .st-scroll { overflow: hidden; }
 @keyframes st-up { from { transform: translateY(12%); opacity: 0; } to { transform: none; opacity: 1; } }
 .st-sheet-head { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0.7rem 0.85rem; border-bottom: 1px solid var(--line); }

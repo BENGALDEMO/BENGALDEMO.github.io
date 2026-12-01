@@ -58,8 +58,9 @@
     return { p, spans, all: [...p.querySelectorAll(".st-w")] };
   }
   const reveal = (all, f) => { const n = Math.round(f * all.length); all.forEach((w, k) => w.classList.toggle("st-off", k >= n)); };
-  // A drawing's CSS animations, held still and set to a share of their length.
-  function scrubber(el) {
+  // A drawing's CSS animations, held still and set to a share of their length; `extra` draws, at the same
+  // moment, what the story draws itself.
+  function scrubber(el, extra = null) {
     let anims = null, total = 0;
     return (f) => {
       if (!anims) {
@@ -68,6 +69,24 @@
         total = Math.max(1, ...anims.map((a) => a.effect.getComputedTiming().endTime));
       }
       for (const a of anims) a.currentTime = Math.min(a.effect.getComputedTiming().endTime, f * total);
+      if (extra) extra(f * total);
+    };
+  }
+  // The pipeline's two growing parts, drawn by the story rather than by CSS transforms, which Safari places
+  // wrongly inside a drawing: each weight bar's width, and the leading chain's score swelling a little.
+  function growth(svg) {
+    const delay = (el) => parseFloat((el.getAttribute("style") || "").match(/--d:\s*([\d.]+)s/)?.[1] || "0") * 1000;
+    const bars = [...svg.querySelectorAll(".cx-growx")].map((r) => ({ r, w: Number(r.getAttribute("width")), d: delay(r) }));
+    for (const b of bars) b.r.style.animation = "none";
+    const leads = [...svg.querySelectorAll(".cx-chain.lead .cx-tr")];
+    for (const s of leads) s.style.animation = `cx-in 0.5s ease forwards ${delay(s) / 1000}s`;
+    const out = (x) => 1 - (1 - x) ** 3, back = (x) => 1 + 2.7 * (x - 1) ** 3 + 1.7 * (x - 1) ** 2; // ease-out, and a small overshoot
+    return (ms) => {
+      for (const b of bars) b.r.setAttribute("width", String(Math.max(0.001, b.w * out(clamp((ms - b.d) / 900)))));
+      for (const s of leads) {
+        const base = s.dataset.base || (s.dataset.base = String(parseFloat(getComputedStyle(s).fontSize) || 16));
+        s.style.fontSize = `${Number(base) * (1 + 0.15 * back(clamp((ms - 2900) / 600)))}px`;
+      }
     };
   }
   const mean = (cs) => (cs.length ? cs.reduce((t, c) => t + c.scores.reccon, 0) / cs.length : null);
@@ -161,7 +180,8 @@
       chosen.replaceChildren(h("p", {}, c ? c.scores.original || c.scores.statement : ""), c ? badge(c.scores.reccon) : "");
       const el = c ? window.RCV.crux(c, false) : h("p", { class: "muted" }, "No ReCCon check for this sentence.");
       cruxBox.replaceChildren(el);
-      scrubCrux = c ? scrubber(el) : () => {};
+      const svg = c && el.querySelector("svg.cx-map");
+      scrubCrux = c ? scrubber(el, svg ? growth(svg) : null) : () => {};
       evidence.replaceChildren(...(c ? chainsOf(c) : []));
       requestAnimationFrame(update);
     }
@@ -246,7 +266,7 @@
       { at: (P) => P[0].top + 0.49 * P[0].len, win: (P) => 0.06 * P[0].len, phase: "generate", title: T("The ", h("span", { class: "v-hgen" }, "Base"), " Model's answer"), sub: T("But how correct was the model's summary…?") },
       { at: (P) => P[0].top + 0.59 * P[0].len, win: (P) => 0.07 * P[0].len, phase: "label", title: T(RC), sub: T("Each sentence is judged as true or false") },
       { at: (P) => P[2].top - 0.3 * L.V, win: () => 0.45 * L.V, phase: "train", title: T(h("span", { class: "v-hunl" }, "Unlearn"), " Wrong information"), sub: T("Sentences marked as ", h("span", { class: "false" }, "unsupported"), " become labels") },
-      { at: (P) => P[3].top - 0.3 * L.V, win: () => 0.45 * L.V, phase: "again", title: T(h("span", { class: "v-hagain" }, "Generate"), " New Text for Review"), sub: T("The unlearned model answers the same prompt") },
+      { at: (P) => P[3].top - 0.3 * L.V, win: () => 0.45 * L.V, phase: "again", title: T(h("span", { class: "v-hagain" }, "Generate"), " New Text for Review"), sub: T("The unlearned model answers with no falses") },
     ];
     const key = (nodes) => nodes.map((x) => (x instanceof Node ? x.textContent : x)).join("");
     const put = (el, nodes) => el.replaceChildren(...nodes.map((x) => (x instanceof Node ? x.cloneNode(true) : x)));
