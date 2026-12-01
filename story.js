@@ -98,9 +98,9 @@
     const strip = h("button", { class: "st-strip", onclick: () => sheet("The article", h("article", { class: "paper" }, h("h1", {}, article.title), Kit.paragraphs(article.text).map((p) => h("p", {}, p)))) },
       h("span", {}, article.title), h("span", { class: "st-chev", "aria-hidden": "true" }));
     strip.querySelector(".st-chev").innerHTML = '<svg viewBox="0 0 24 24"><path d="m7 6 5 5 5-5"/><path d="m7 13 5 5 5-5"/></svg>'; // Lucide "chevrons-down" (ISC licence)
-    const layer = () => h("div", { class: "st-layer v-head" }, h("h2"), h("p", { class: "lead" }));
-    const A = layer(), B = layer();
-    const ribbon = h("div", { class: "st-ribbon" }, A, B);
+    const row = (cls) => h("div", { class: `st-row ${cls}` }, h("div", { class: "st-line-a" }), h("div", { class: "st-line-b" }));
+    const titleRow = row("st-title"), subRow = row("st-sub");
+    const ribbon = h("div", { class: "st-ribbon v-head" }, titleRow, subRow);
     const scroll = h("div", { class: "st-scroll" });
     const track = h("div", { class: "st-track" });
     scroll.append(track);
@@ -151,8 +151,9 @@
     const P2 = panel(1.5);
     const chosen = h("div", { class: "st-chosen" });
     const cruxBox = h("div", { class: "st-crux" });
-    const more = h("button", { class: "v-details-btn st-more", onclick: () => full() }, h("span", {}, "See ReCCon's full reasoning"));
-    P2.inner.append(chosen, cruxBox, more);
+    const more = h("button", { class: "about-link st-more", onclick: () => full() }, h("span", { class: "about-icon" }, "!"), "See ReCCon's full reasoning");
+    const evidence = h("div", { class: "st-evidence" });
+    P2.inner.append(chosen, cruxBox, evidence, more);
     let scrubCrux = () => {};
     function drawCrux() {
       const c = checkOf(picked);
@@ -160,7 +161,22 @@
       const el = c ? window.RCV.crux(c, false) : h("p", { class: "muted" }, "No ReCCon check for this sentence.");
       cruxBox.replaceChildren(el);
       scrubCrux = c ? scrubber(el) : () => {};
+      evidence.replaceChildren(...(c ? chainsOf(c) : []));
       requestAnimationFrame(update);
+    }
+    // Each chain as the check records it: its model and score, the weight the judge gave it and why, and the
+    // claims it rested on (the contradicting ones first).
+    function chainsOf(c) {
+      const judge = (c.judge && c.judge.chains) || {};
+      return Kit.chainOrder(c).map((k) => {
+        const ch = c.chains.chains[k], j = judge[k] || {}, claims = ((c.claims || {})[k] || {}).claims || [];
+        const sorted = [...claims.filter((x) => x.relation === "contradict"), ...claims.filter((x) => x.relation !== "contradict")].slice(0, 2);
+        return h("div", { class: "st-chain" },
+          h("div", { class: "st-chain-h" }, h("b", {}, `Chain ${c.chain_labels[k] || k}`), h("span", { class: "muted" }, Kit.modelName(ch.model || "")),
+            h("span", { class: ch.p_true >= 0.5 ? "true" : "false" }, fmt(ch.p_true)), j.t !== undefined ? h("span", { class: "st-w8" }, `weight ${fmt(j.t)}`) : null),
+          j.why ? h("p", { class: "st-why" }, j.why) : null,
+          sorted.length ? h("ul", { class: "st-claims" }, sorted.map((x) => h("li", { class: x.relation === "contradict" ? "false" : x.relation === "support" ? "true" : "" }, x.text))) : null);
+      });
     }
     function full() {
       const c = checkOf(picked);
@@ -212,40 +228,42 @@
     P4.inner.append(me2, bubble2, line, back);
     const ucOf = (id) => uc.find((c) => c.statement_id === id);
 
-    // ---------- headings: each takes over from the one before over the last stretch of scrolling ----------
+    // ---------- headings: as the page scrolls toward the next one, it pushes the current one up and out ----------
+    // Each heading is two fixed lines; where only the grey line changes, only it moves. `at` is where the new
+    // heading has fully arrived, `win` how much scrolling the push takes.
     const T = (...k) => k;
+    const RC = h("span", { class: "ul-rc" }, "Reasoning Chain Consistency");
     const HEADS = [
-      { at: (P) => 0, phase: "generate", title: T("Reasoning Chain Consistency Demo"), sub: T("Judge models deliberate with reasoning chains to verify the accuracy of statements.") },
-      { at: (P) => P[0].top + 0.05 * P[0].len, phase: "generate", title: T(h("span", { class: "v-hgen" }, "Generate"), " text for review"), sub: T() },
-      { at: (P) => P[0].top + 0.13 * P[0].len, phase: "generate", title: T("The ", h("span", { class: "v-hgen" }, "Base"), " Model's answer"), sub: T() },
-      { at: (P) => P[0].top + 0.47 * P[0].len, phase: "generate", title: T("The ", h("span", { class: "v-hgen" }, "Base"), " Model's answer"), sub: T(`But how correct was the model's summary…?`) },
-      { at: (P) => P[0].top + 0.57 * P[0].len, phase: "label", title: T("Reasoning Chain Consistency (", h("span", { class: "ul-rc" }, "ReCCon"), ") verification"), sub: T("Three language model judges reason about each statement's truthfulness.") },
-      { at: (P) => P[2].top, phase: "train", title: T(h("span", { class: "v-hunl" }, "Unlearn"), " wrong information"), sub: T("Sentences marked as ", h("span", { class: "false" }, "Unsupported"), " become the labels to “unlearn” false statements from the model by retraining.") },
-      { at: (P) => P[3].top, phase: "again", title: T(h("span", { class: "v-hagain" }, "Generate"), " new text for review"), sub: T("The same article and prompt, given to the unlearned model, and checked by ReCCon again.") },
+      { at: () => 0, win: 0, phase: "generate", title: T("Reasoning Chain Consistency Demo"), sub: T("Judge models deliberate with reasoning chains") },
+      { at: (P) => P[0].top + 0.07 * P[0].len, win: (P) => 0.06 * P[0].len, phase: "generate", title: T(h("span", { class: "v-hgen" }, "Generate"), " Text for Review"), sub: T("The model is prompted to summarize the article") },
+      { at: (P) => P[0].top + 0.17 * P[0].len, win: (P) => 0.07 * P[0].len, phase: "generate", title: T("The ", h("span", { class: "v-hgen" }, "Base"), " Model's answer"), sub: T("The model outputs a summary") },
+      { at: (P) => P[0].top + 0.49 * P[0].len, win: (P) => 0.06 * P[0].len, phase: "generate", title: T("The ", h("span", { class: "v-hgen" }, "Base"), " Model's answer"), sub: T("But how correct was the model's summary…?") },
+      { at: (P) => P[0].top + 0.59 * P[0].len, win: (P) => 0.07 * P[0].len, phase: "label", title: T(RC), sub: T("Each sentence is judged as true or false") },
+      { at: (P) => P[2].top - 0.3 * L.V, win: () => 0.45 * L.V, phase: "train", title: T(h("span", { class: "v-hunl" }, "Unlearn"), " Wrong information"), sub: T("Sentences marked as ", h("span", { class: "false" }, "unsupported"), " become labels") },
+      { at: (P) => P[3].top - 0.3 * L.V, win: () => 0.45 * L.V, phase: "again", title: T(h("span", { class: "v-hagain" }, "Generate"), " New Text for Review"), sub: T("The unlearned model answers the same prompt") },
     ];
-    const fill = (L, head) => {
-      L.querySelector("h2").replaceChildren(...head.title.map((x) => (x instanceof Node ? x.cloneNode(true) : x)));
-      const lead = L.querySelector(".lead");
-      lead.replaceChildren(...head.sub.map((x) => (x instanceof Node ? x.cloneNode(true) : x)));
-      lead.hidden = !head.sub.length;
-    };
-    let shownA = -1, shownB = -1;
+    const key = (nodes) => nodes.map((x) => (x instanceof Node ? x.textContent : x)).join("");
+    const put = (el, nodes) => el.replaceChildren(...nodes.map((x) => (x instanceof Node ? x.cloneNode(true) : x)));
+    const shown = new Map();
+    function push(rowEl, from, to, k) {
+      const a = rowEl.firstChild, b = rowEl.lastChild, same = key(from) === key(to);
+      const show = (el, nodes) => { const kk = key(nodes); if (shown.get(el) !== kk) { put(el, nodes); shown.set(el, kk); } };
+      show(a, from);
+      show(b, same ? [] : to);
+      const t = same ? 0 : k;
+      a.style.transform = `translateY(${-t * 100}%)`;
+      b.style.transform = `translateY(${(1 - t) * 100}%)`;
+    }
     function headings(y, P) {
-      const at = HEADS.map((x) => x.at(P));
+      const at = HEADS.map((x) => x.at(P)), win = HEADS.map((x) => (typeof x.win === "function" ? x.win(P) : x.win));
       let i = 0;
-      while (i + 1 < at.length && at[i + 1] <= y + SQUISH) i++;
-      // i is the heading being reached; t how far it has taken over from the one before
-      const t = i > 0 ? clamp((y + SQUISH - at[i]) / SQUISH) : 1;
-      const prev = i > 0 && t < 1 ? i - 1 : i;
-      if (shownA !== prev) { fill(A, HEADS[prev]); shownA = prev; }
-      if (shownB !== i) { fill(B, HEADS[i]); shownB = i; }
-      const k = prev === i ? 1 : ease(t);
-      A.style.transform = prev === i ? "" : `translateY(${-k * 60}%) scaleY(${1 - k})`;
-      A.style.opacity = prev === i ? "1" : String(1 - k);
-      B.style.display = prev === i ? "none" : "";
-      B.style.transform = `translateY(${(1 - k) * 45}%)`;
-      B.style.opacity = String(k);
-      const phase = HEADS[k > 0.5 ? i : prev].phase;
+      while (i + 1 < HEADS.length && at[i + 1] - win[i + 1] <= y) i++;
+      // i is the heading arriving (or arrived); k how far it has pushed the one before out
+      const k = i > 0 && win[i] > 0 ? clamp((y - (at[i] - win[i])) / win[i]) : 1;
+      const from = i > 0 ? HEADS[i - 1] : HEADS[0], to = HEADS[i];
+      if (k >= 1 || i === 0) { push(titleRow, to.title, to.title, 0); push(subRow, to.sub, to.sub, 0); }
+      else { push(titleRow, from.title, to.title, k); push(subRow, from.sub, to.sub, k); }
+      const phase = HEADS[k > 0.5 ? i : Math.max(0, i - 1)].phase;
       app.querySelector(".st").style.setProperty("--st", COLOR[phase]);
       document.body.dataset.phase = phase;
       railOn(phase);
@@ -276,7 +294,7 @@
       headings(y, P);
       // 1
       const f1 = local(P, 0, y);
-      const gone = ease(seg(f1, 0.1, 0.16));
+      const gone = ease(seg(f1, 0.11, 0.17));
       prompt.style.opacity = String(1 - gone);
       prompt.style.maxHeight = `${(1 - gone) * 14}rem`;
       prompt.style.marginBottom = `${(1 - gone) * 0.8}rem`;
@@ -305,14 +323,15 @@
       rise(P1, seg(f1, 0.7, 0.95));
       // 2
       const f2 = local(P, 1, y);
-      scrubCrux(seg(f2, 0.05, 0.85));
-      more.style.opacity = String(seg(f2, 0.85, 0.95));
-      more.style.pointerEvents = f2 > 0.85 ? "" : "none";
-      rise(P2, seg(f2, 0, 1));
+      scrubCrux(seg(f2, 0, 0.35));
+      [...evidence.children].forEach((ch, k) => { const v = seg(f2, 0.38 + k * 0.1, 0.5 + k * 0.1); ch.style.opacity = String(v); ch.style.transform = `translateY(${(1 - v) * 12}px)`; });
+      more.style.opacity = String(seg(f2, 0.7, 0.8));
+      more.style.pointerEvents = f2 > 0.7 ? "" : "none";
+      rise(P2, seg(f2, 0.3, 0.95));
       // 3
       const f3 = local(P, 2, y);
       // the picture starts drawing as its panel comes up, so the panel never arrives empty
-      scrubUl(clamp((y - (P[2].top - 0.7 * L.V)) / (0.7 * L.V + 0.55 * P[2].len)));
+      scrubUl(clamp((y - (P[2].top - 0.35 * L.V)) / (0.35 * L.V + 0.55 * P[2].len)));
       steps.forEach((s, k) => { const v = seg(f3, 0.6 + k * 0.12, 0.7 + k * 0.12); s.style.opacity = String(v); s.style.transform = `translateY(${(1 - v) * 12}px)`; });
       rise(P3, seg(f3, 0.55, 1));
       // 4
