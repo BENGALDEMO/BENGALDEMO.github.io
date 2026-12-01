@@ -21,6 +21,9 @@ body:not(.lc) .v-text { white-space: pre-line; }
 @keyframes ask-glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(47, 102, 208, 0.5); } 50% { box-shadow: 0 0 0 10px rgba(47, 102, 208, 0); } }
 @media (prefers-reduced-motion: reduce) { .ask-one .ask-go { animation: none; box-shadow: 0 0 0 4px rgba(47, 102, 208, 0.25); } }
 
+/* the Long Context demo: "evidence" in the retrieval colour */
+.v-hev { color: #0891b2; }
+
 /* The article strip's toggle and the cards' score line exist only on phones. */
 .m-arttoggle, .m-line { display: none; }
 
@@ -242,4 +245,19 @@ body:not(.lc) .v-text { white-space: pre-line; }
   body.lc.m-explore .lc-opt:not(.on) { height: 0.7rem; min-height: 0; padding: 0; border: none; border-radius: 999px; background: var(--m); box-shadow: none; overflow: hidden; }
   body.lc.m-explore .lc-opt:not(.on) > * { display: none; }
   body.lc.m-explore .lc-opt.on { padding: 0.55rem 0.8rem; }
+
+  /* 1: the start page and the demo locked to the phone's width: the document scrolls only up and down */
+  .lc .v-desk, .lc .v-article, .lc .v-main { overflow-x: hidden !important; touch-action: pan-y; }
+  .lc .v-start .viewer { grid-template-columns: minmax(0, 1fr) !important; }
+  .lc .v-start .minimap { display: none !important; }
+  .lc .paper { overflow-wrap: anywhere; }
+  .lc .paper table, .lc .paper pre { display: block; max-width: 100%; white-space: pre-wrap; overflow-x: hidden; }
+  /* 3: the Key Facts rows are revealed by scrolling (mobile.js), not by their own animation */
+  .lc #sec-facts .lc-frow, .lc #sec-facts .lc-fmark, .lc .lc-ftable tfoot tr, .lc .lc-ftable tfoot td.lc-fcol { animation: none !important; }
+  /* 5: the generated answer without a box around it */
+  .lc .v-genwrap .v-genpart { border: none !important; background: none !important; padding: 0 !important; }
+  /* 9: what the figures mean */
+  .lc .m-hero-k { margin: 0.4rem 0 0.3rem; font-size: 0.95rem; color: var(--ink); }
+  /* the answer's heading is longer: a little smaller so it stays on one line */
+  .lc .m-rib-t { font-size: clamp(0.95rem, 4.4vw, 1.2rem); }
 }

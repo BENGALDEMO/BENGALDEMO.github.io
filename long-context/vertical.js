@@ -202,7 +202,7 @@
       }
       const box = fold(n, body);
       box.classList.add("open");
-      return [head(sec, [h("span", { class: "v-hgen" }, "Generate"), " model answer with evidence"], "View how the model responded, given the selected evidence."),
+      return [head(sec, [h("span", { class: "v-hgen" }, "Generate"), " model answer with ", h("span", { class: "v-hev" }, "evidence")], "View how the model responded, given the selected evidence."),
         h("div", { class: "lc-modelrow" }, h("span", {}, "Answer written by"), h("span", { class: "v-lab lc-model" }, modelName(a.model))),
         h("div", { class: "v-outs" }, box),
         h("button", { class: "v-backlib", onclick: libraryPage }, "← Back to all documents")];

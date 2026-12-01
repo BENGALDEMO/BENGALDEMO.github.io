@@ -103,9 +103,11 @@
       { y: at("#sec-chunks .lc-opts", 0.5), title: ev(), sub: ["Click a retrieval method to see the evidence it selects!"] },
       { y: at("#sec-chunks .v-tease"), title: ev(), sub: ["Which method extracts the best info for the question?"] },
       { y: at("#sec-facts"), title: [span("m-gr", "Retrieval"), " Verification"], sub: ["Check which method found the Key Facts"] },
-      best ? { y: at("#sec-facts .lc-ftable", 1), title: [span("m-gr", "Retrieval"), " Verification"], sub: [best] } : null,
-      { y: at("#sec-answer"), title: [span("m-bl", "Generate"), " model answer"], sub: ["See how the model responded with attention retrieval"] },
-    ].filter((x) => x && x.y !== null).sort((a, b) => a.y - b.y);
+      // the result as soon as the table's totals come into view at the bottom
+      best ? { y: at("#sec-facts .lc-ftable tfoot"), line: 0.88, title: [span("m-gr", "Retrieval"), " Verification"], sub: [best] } : null,
+      // the answer once Overall Results has nearly gone off the top
+      { y: at("#sec-answer"), line: 0.1, title: [span("m-bl", "Generate"), " model answer with ", span("m-cy", "evidence")], sub: ["See how the model responded with attention retrieval"] },
+    ].filter((x) => x && x.y !== null);
   }
   const text = (nodes) => nodes.map((x) => (x.nodeType ? x.textContent : x)).join("");
   function fillCard(c, head) {
@@ -125,8 +127,8 @@
       shell.prepend(el);
     }
     const [A, B] = el.querySelectorAll(".m-rib-card");
-    const heads = lcHeads(m), line = 0.3 * m.clientHeight, y = m.scrollTop;
-    const arrive = heads.map((h0) => h0.y - line);
+    const y = m.scrollTop, heads = lcHeads(m).map((h0) => ({ ...h0, arrive: h0.y - (h0.line ?? 0.3) * m.clientHeight })).sort((a, b) => a.arrive - b.arrive);
+    const arrive = heads.map((h0) => h0.arrive);
     let i = 0;
     while (i + 1 < heads.length && arrive[i + 1] - LCW <= y) i++;
     const k = i > 0 ? Math.max(0, Math.min(1, (y - (arrive[i] - LCW)) / LCW)) : 1;
@@ -140,6 +142,29 @@
     B.style.transform = moving && !same ? `translateY(${(1 - k) * 100}%)` : "";
     A.querySelector(".m-rib-s span").style.transform = same ? `translateY(${-k * 100}%)` : "";
     B.querySelector(".m-rib-s span").style.transform = same ? `translateY(${(1 - k) * 100}%)` : "";
+  }
+
+  function lcFacts() {
+    const m = main(), table = document.querySelector("#sec-facts .lc-ftable");
+    if (!m || !table || !phone() || !lc()) return;
+    const bottom = m.getBoundingClientRect().bottom;
+    for (const tr of table.querySelectorAll("thead tr, tbody tr, tfoot tr")) {
+      const v = Math.max(0, Math.min(1, (bottom - 30 - tr.getBoundingClientRect().top) / 90));
+      tr.style.opacity = String(v);
+      tr.style.visibility = v > 0 ? "" : "hidden";
+      tr.style.transform = v < 1 ? `translateY(${(1 - v) * 14}px)` : "";
+    }
+  }
+  // 9: above the document's figures, what they mean
+  function lcHeroNote() {
+    if (!phone() || !lc()) return;
+    for (const hero of document.querySelectorAll(".lc-hero")) {
+      if (hero.previousElementSibling && hero.previousElementSibling.classList.contains("m-hero-k")) continue;
+      const p = document.createElement("p");
+      p.className = "m-hero-k";
+      p.textContent = "This document is large enough to cause context rot. It contains:";
+      hero.before(p);
+    }
   }
 
   // ---------- the pipeline map, readable on a phone ----------
@@ -257,10 +282,13 @@
     if (rc()) { if (!adjusting) feed(dy); } else if (dy > 0 && Date.now() - gesture < 900) lcAdvanceSoon(); // the Long Context demo: only the viewer's own scrolling
     ribbon();
     lcRibbon();
+    lcFacts();
   }, true);
   // A swipe or wheel with nothing to scroll (at the bottom, or while locked) still moves the clock.
   let gesture = 0, startY = null;
-  addEventListener("touchstart", (e) => { gesture = Date.now(); touchY = startY = e.touches[0].clientY; }, { passive: true });
+  addEventListener("touchstart", (e) => { touchY = startY = e.touches[0].clientY; }, { passive: true }); // a tap is not a scroll
+  let tapAt = 0;
+  addEventListener("click", () => { tapAt = Date.now(); }, true);
   addEventListener("touchmove", (e) => {
     gesture = Date.now();
     const y = e.touches[0].clientY, dy = touchY === null ? 0 : touchY - y;
@@ -383,7 +411,7 @@
   const lcAdvanceSoon = () => requestAnimationFrame(lcAdvance);
   function lcAdvance() {
     const m = main();
-    if (!m || !phone() || !lc() || Date.now() < cooldown || document.body.classList.contains("m-article")) return;
+    if (!m || !phone() || !lc() || Date.now() < cooldown || Date.now() - tapAt < 1500 || document.body.classList.contains("m-article")) return; // not while the page moves after a tap
     const view = m.getBoundingClientRect();
     for (const el of m.querySelectorAll(LC_NEXT.join(","))) {
       if (!el.getClientRects().length) continue;
@@ -401,6 +429,8 @@
     if (locked && !locked.isConnected) unlock();
     ribbon();
     lcRibbon();
+    lcFacts();
+    lcHeroNote();
     if (exploring() && !document.querySelector(".lc-opt.on")) exitExplore();
   }
   new MutationObserver(sync).observe(document.getElementById("app") || document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
