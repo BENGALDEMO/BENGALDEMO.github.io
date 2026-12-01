@@ -33,7 +33,7 @@
 .st-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 .st-panel { position: relative; }
 .st-pin { position: sticky; top: 0; overflow: hidden; }
-.st-inner { padding: 0.8rem 0.75rem 1rem; will-change: transform; }
+.st-inner { padding: 0.8rem 0.75rem 1rem; } /* no will-change: Safari leaves stale pictures of such layers in a pinned panel */
 .st-panel + .st-panel .st-inner { padding-top: 1rem; }
 
 /* 1: the prompt, the answer written out, the answer split into sentences */

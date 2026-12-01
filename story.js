@@ -89,6 +89,11 @@
       }
     };
   }
+  function fade(el, v, rise = 12) {
+    el.style.opacity = String(v);
+    el.style.visibility = v > 0 ? "" : "hidden";
+    el.style.transform = v < 1 ? `translateY(${(1 - v) * rise}px)` : "";
+  }
   const mean = (cs) => (cs.length ? cs.reduce((t, c) => t + c.scores.reccon, 0) / cs.length : null);
   function badge(score) {
     const s = score >= 0.5 ? "true" : "false";
@@ -221,7 +226,7 @@
     }
 
     // 3. unlearning: the desktop page's picture, then its three steps
-    const P3 = panel(2.2);
+    const P3 = panel(2.8);
     const ulMap = window.RCV.unlearnMap(NAMES[base.model] || base.model, () => {}, false);
     const span = (base.ragtruth_spans || []).slice().sort((x, y) => (y.label_type === "Evident Conflict") - (x.label_type === "Evident Conflict"))[0];
     let example = null;
@@ -232,7 +237,7 @@
     const steps = [
       h("div", { class: "st-step" }, h("b", {}, h("span", { class: "ul-rc" }, "ReCCon"), " flags false sentences"),
         h("p", {}, `${flagged.flagged.length} of the ${flagged.n_checked} sentences in these ${flagged.n_answers} base summaries are flagged.`)),
-      h("div", { class: "st-step" }, h("b", {}, `${NAMES[base.model] || base.model} is retrained`),
+      h("div", { class: "st-step" }, h("b", {}, h("span", { class: "v-hunl" }, NAMES[base.model] || base.model), " is retrained"),
         h("p", {}, "The unlearning team retrained the model on RAGTruth answers whose false spans are marked, so that those spans become less likely."),
         example ? h("div", { class: "v-ulex" }, h("div", { class: "v-ulex-k" }, `A false span RAGTruth marked in this answer (${span.label_type})`), example) : null),
       h("div", { class: "st-step" }, h("b", {}, h("span", { class: "v-hunl" }, "Unlearned model"), " is produced"), h("p", { class: "st-tag" }, "bfdxy/Unlearn_hallucination_sift")),
@@ -355,16 +360,16 @@
       // 2
       const f2 = local(P, 1, y);
       scrubCrux(seg(f2, 0, 0.35));
-      [...evidence.children].forEach((ch, k) => { const v = seg(f2, 0.38 + k * 0.1, 0.5 + k * 0.1); ch.style.opacity = String(v); ch.style.transform = `translateY(${(1 - v) * 12}px)`; });
-      more.style.opacity = String(seg(f2, 0.7, 0.8));
+      [...evidence.children].forEach((ch, k) => fade(ch, seg(f2, 0.38 + k * 0.1, 0.5 + k * 0.1)));
+      fade(more, seg(f2, 0.7, 0.8), 0);
       more.style.pointerEvents = f2 > 0.7 ? "" : "none";
       rise(P2, seg(f2, 0.3, 0.95));
       // 3
       const f3 = local(P, 2, y);
       // the picture starts drawing as its panel comes up, so the panel never arrives empty
       scrubUl(clamp((y - (P[2].top - 0.35 * L.V)) / (0.35 * L.V + 0.38 * P[2].len)));
-      steps.forEach((s, k) => { const v = seg(f3, 0.45 + k * 0.1, 0.55 + k * 0.1); s.style.opacity = String(v); s.style.transform = `translateY(${(1 - v) * 12}px)`; });
-      rise(P3, seg(f3, 0.45, 0.85));
+      steps.forEach((s, k) => fade(s, seg(f3, 0.42 + k * 0.17, 0.56 + k * 0.17)));
+      rise(P3, seg(f3, 0.42, 0.92));
       // 4
       const f4 = local(P, 3, y);
       if (ans2) {
@@ -377,15 +382,21 @@
         });
       }
       const lv = ease(seg(f4, 0.72, 0.92));
-      line.style.opacity = String(seg(f4, 0.7, 0.76));
+      fade(line, seg(f4, 0.7, 0.76), 0);
       if (m0 !== null) dotB.style.left = `${m0 * 100}%`;
       if (m0 !== null && m1 !== null) dotU.style.left = `${(m0 + (m1 - m0) * lv) * 100}%`;
       dotU.style.opacity = String(lv > 0 ? 1 : 0);
-      back.style.opacity = String(seg(f4, 0.9, 1));
+      fade(back, seg(f4, 0.9, 1), 0);
       rise(P4, seg(f4, 0.2, 0.95));
     }
     let queued = false;
-    scroll.addEventListener("scroll", () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; update(); }); } }, { passive: true });
+    let settle = 0;
+    scroll.addEventListener("scroll", () => {
+      if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; update(); }); }
+      clearTimeout(settle);
+      settle = setTimeout(update, 140);
+    }, { passive: true });
+    scroll.addEventListener("scrollend", update, { passive: true });
     addEventListener("resize", () => { L = null; measure(); update(); });
 
     drawRows();
