@@ -201,3 +201,45 @@ body:not(.lc) .v-text { white-space: pre-line; }
     background: color-mix(in srgb, #2f66d0 8%, white); }
   #sec-home { padding-top: 0.7rem; }
 }
+
+/* ---------- the Long Context demo on a phone ---------- */
+@media (max-width: 760px) {
+  /* the ribbon under the document strip: two fixed lines, the new heading pushing the old up and out */
+  .lc .m-lcrib { order: 2; flex: none; position: relative; z-index: 5; padding: 0.55rem 0.75rem 0.5rem; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .lc .m-rib-win { position: relative; overflow: hidden; }
+  .lc .m-rib-card + .m-rib-card { position: absolute; inset: 0; }
+  .lc .m-rib-t, .lc .m-rib-s { overflow: hidden; white-space: nowrap; }
+  .lc .m-rib-t > span, .lc .m-rib-s > span { display: block; overflow: hidden; text-overflow: ellipsis; }
+  .lc .m-rib-t { height: 1.45em; font-size: clamp(1rem, 4.9vw, 1.25rem); font-weight: 700; line-height: 1.45; }
+  .lc .m-rib-s { height: 1.45em; margin-top: 0.1rem; font-size: clamp(0.84rem, 3.9vw, 0.98rem); line-height: 1.45; color: var(--muted); }
+  .lc .m-cy { color: #0891b2; } .lc .m-gr { color: #15803d; } .lc .m-bl { color: #2f66d0; }
+  /* the page no longer repeats the headings, grey lines and questions the ribbon shows */
+  .lc .v-main .v-sec > .v-head, .lc #sec-article .v-title, .lc #sec-article .v-tagline { display: none !important; }
+  .lc .v-main .v-tease { visibility: hidden; height: 0; margin: 0 !important; padding: 0; overflow: hidden; }
+  /* no replay or skip buttons */
+  .lc .v-anim { display: none !important; }
+
+  /* the document's pages, words and tokens as one compact row */
+  .lc .lc-hero { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0.75rem 0.3rem; margin: 0.2rem 0 0.6rem; }
+  .lc .lc-hero > div + div { border-left: 1.5px solid #cfd6df; }
+  .lc .lc-hero b { font-size: clamp(1.05rem, 5.4vw, 1.4rem); }
+  .lc .lc-hero span { font-size: 0.82rem; }
+
+  /* the document strip: a bigger chevron; while exploring, Close */
+  .lc .m-arttoggle { width: 2.6rem; height: 2.6rem; top: 0.2rem; right: 0.25rem; color: var(--ink); }
+  .lc .m-arttoggle svg { width: 1.65rem; height: 1.65rem; stroke-width: 2.6; }
+  .lc .m-arttoggle.m-close { width: auto; height: auto; top: 0.45rem; right: 0.5rem; padding: 0.3rem 0.95rem; border: 1.5px solid var(--ink); border-radius: 999px; background: var(--paper); font: inherit; font-size: 0.9rem; font-weight: 700; }
+  /* an open document is set off from the demo by a heavier line */
+  body.lc.m-article .v-shell:not(.v-start) .v-article { border-bottom: 3px solid #9aa3b2; }
+
+  /* the document explorer: the document over most of the screen, the picked method and its ruler at the bottom */
+  body.lc.m-explore .m-lcrib { display: none; }
+  body.lc.m-explore .v-shell:not(.v-start) .v-article { flex: 1 1 auto !important; height: auto !important; min-height: 0; overflow-y: auto; }
+  body.lc.m-explore .v-main { flex: none !important; overflow: hidden !important; padding: 0.45rem 0.75rem 0.6rem !important; }
+  body.lc.m-explore .v-main > :not(#sec-chunks), body.lc.m-explore #sec-chunks > :not(.lc-sel) { display: none !important; }
+  body.lc.m-explore #sec-chunks { padding: 0 !important; margin: 0 !important; }
+  body.lc.m-explore .lc-opts { gap: 0.35rem; }
+  body.lc.m-explore .lc-opt:not(.on) { height: 0.7rem; min-height: 0; padding: 0; border: none; border-radius: 999px; background: var(--m); box-shadow: none; overflow: hidden; }
+  body.lc.m-explore .lc-opt:not(.on) > * { display: none; }
+  body.lc.m-explore .lc-opt.on { padding: 0.55rem 0.8rem; }
+}

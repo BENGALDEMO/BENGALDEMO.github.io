@@ -28,9 +28,118 @@
     b.className = "m-arttoggle";
     b.innerHTML = CHEVRONS;
     b.setAttribute("aria-label", label());
-    b.onclick = (e) => { e.stopPropagation(); setOpen(!document.body.classList.contains("m-article")); };
+    b.onclick = (e) => { e.stopPropagation(); if (exploring()) exitExplore(); else setOpen(!document.body.classList.contains("m-article")); };
     pane.prepend(b);
+    syncToggle();
     pane.addEventListener("click", () => { if (phone() && !document.body.classList.contains("m-article")) setOpen(true); });
+  }
+
+  // ---------- the Long Context demo's document explorer (phones) ----------
+  // Tapping a retrieval method opens the document over most of the screen, with only that method and its ruler
+  // at the bottom; the other two shrink to thin bars that switch to them. Close returns to the page where it was.
+  let exploreTop = 0;
+  const exploring = () => document.body.classList.contains("m-explore");
+  function syncToggle() {
+    for (const b of document.querySelectorAll(".m-arttoggle")) {
+      const close = exploring();
+      if (close !== b.classList.contains("m-close")) {
+        b.classList.toggle("m-close", close);
+        if (close) b.textContent = "Close"; else b.innerHTML = CHEVRONS;
+      }
+      b.setAttribute("aria-label", close ? "Close the document" : label());
+    }
+  }
+  function enterExplore() {
+    if (exploring()) return;
+    const m = main();
+    exploreTop = m ? m.scrollTop : 0;
+    document.body.classList.add("m-explore", "m-article");
+    syncToggle();
+  }
+  function exitExplore() {
+    document.body.classList.remove("m-explore");
+    setOpen(false);
+    syncToggle();
+    requestAnimationFrame(() => { const m = main(); if (m) { m.scrollTop = exploreTop; lastTop = m.scrollTop; } lcRibbon(); });
+  }
+  document.addEventListener("click", (e) => {
+    if (!phone() || !lc()) return;
+    const opt = e.target.closest && e.target.closest(".lc-opt");
+    if (!opt) return;
+    // the method already picked opens the explorer, never unpicks itself
+    if (opt.classList.contains("on")) { e.stopPropagation(); e.preventDefault(); enterExplore(); return; }
+    setTimeout(() => { if (document.querySelector(".lc-opt.on")) enterExplore(); }, 0);
+  }, true);
+
+  // ---------- the Long Context demo's ribbon (phones) ----------
+  // Under the document strip, two fixed lines: the part of the demo being read. As a part's place on the page
+  // comes up the screen, its heading pushes the one before up and out, in step with the scrolling; where only
+  // the grey line changes, only it moves.
+  const LCW = 120; // pixels of scrolling over which one heading gives way to the next
+  const NAMES_LC = { full: "Full context", bm25: "BM25", attn: "Attention" };
+  const span = (cls, text) => { const s = document.createElement("span"); s.className = cls; s.textContent = text; return s; };
+  function lcBest() {
+    const res = [...document.querySelectorAll("#sec-facts .lc-ftable tfoot td.lc-fcol")].map((td) => {
+      const m = td.textContent.match(/(\d+)\s+of\s+(\d+)/), n = [...td.classList].find((c) => c.startsWith("m-"));
+      return m && n ? { n: n.slice(2), got: Number(m[1]), of: Number(m[2]) } : null;
+    }).filter(Boolean);
+    if (!res.length) return null;
+    if (res.every((r) => r.got === r.of)) return "All methods found all Key Facts";
+    const top = Math.max(...res.map((r) => r.got)), win = res.filter((r) => r.got === top).map((r) => NAMES_LC[r.n] || r.n);
+    if (win.length === res.length) return "All methods found the same Key Facts";
+    return `${win.join(" and ")} did best`;
+  }
+  function lcHeads(m) {
+    const top0 = m.getBoundingClientRect().top - m.scrollTop;
+    const at = (sel, frac = 0) => { const e = document.querySelector(sel); if (!e || !e.getClientRects().length) return null; const r = e.getBoundingClientRect(); return r.top - top0 + r.height * frac; };
+    const nq = document.querySelectorAll("#sec-question .v-sugs li").length;
+    const best = lcBest();
+    const ev = () => [span("m-cy", "Evidence"), " Retrieval"];
+    return [
+      { y: 0, title: ["Long Context Demo"], sub: ["Language Models struggle when provided too much context."] },
+      { y: at("#sec-article .v-tease"), title: ["Long Context Demo"], sub: ["Can we improve performance by choosing the context?"] },
+      { y: at("#sec-question"), title: [nq > 1 ? "Select a question to test the model:" : "Let's test the model with a question:"], sub: ["We'll use this to test evidence retrieval"] },
+      { y: at("#sec-chunks"), title: ev(), sub: ["Explore how each method retrieves evidence."] },
+      { y: at("#sec-chunks .lc-opts", 0.5), title: ev(), sub: ["Click a retrieval method to see the evidence it selects!"] },
+      { y: at("#sec-chunks .v-tease"), title: ev(), sub: ["Which method extracts the best info for the question?"] },
+      { y: at("#sec-facts"), title: [span("m-gr", "Retrieval"), " Verification"], sub: ["Check which method found the Key Facts"] },
+      best ? { y: at("#sec-facts .lc-ftable", 1), title: [span("m-gr", "Retrieval"), " Verification"], sub: [best] } : null,
+      { y: at("#sec-answer"), title: [span("m-bl", "Generate"), " model answer"], sub: ["See how the model responded with attention retrieval"] },
+    ].filter((x) => x && x.y !== null).sort((a, b) => a.y - b.y);
+  }
+  const text = (nodes) => nodes.map((x) => (x.nodeType ? x.textContent : x)).join("");
+  function fillCard(c, head) {
+    if (c.dataset.k === text(head.title) + "|" + text(head.sub)) return;
+    c.dataset.k = text(head.title) + "|" + text(head.sub);
+    c.querySelector(".m-rib-t span").replaceChildren(...head.title.map((x) => (x.nodeType ? x.cloneNode(true) : x)));
+    c.querySelector(".m-rib-s span").replaceChildren(...head.sub.map((x) => (x.nodeType ? x.cloneNode(true) : x)));
+  }
+  function lcRibbon() {
+    const shell = document.querySelector(".v-shell:not(.v-start)"), m = main();
+    if (!shell || !m || !phone() || !lc()) return;
+    let el = shell.querySelector(":scope > .m-lcrib");
+    if (!el) {
+      el = document.createElement("div");
+      el.className = "m-lcrib";
+      el.innerHTML = '<div class="m-rib-win"><div class="m-rib-card"><div class="m-rib-t"><span></span></div><div class="m-rib-s"><span></span></div></div><div class="m-rib-card"><div class="m-rib-t"><span></span></div><div class="m-rib-s"><span></span></div></div></div>';
+      shell.prepend(el);
+    }
+    const [A, B] = el.querySelectorAll(".m-rib-card");
+    const heads = lcHeads(m), line = 0.3 * m.clientHeight, y = m.scrollTop;
+    const arrive = heads.map((h0) => h0.y - line);
+    let i = 0;
+    while (i + 1 < heads.length && arrive[i + 1] - LCW <= y) i++;
+    const k = i > 0 ? Math.max(0, Math.min(1, (y - (arrive[i] - LCW)) / LCW)) : 1;
+    const from = heads[Math.max(0, i - 1)], to = heads[i], moving = k < 1 && i > 0;
+    const same = moving && text(from.title) === text(to.title);
+    fillCard(A, moving ? from : to);
+    fillCard(B, to);
+    B.hidden = !moving;
+    B.querySelector(".m-rib-t").style.visibility = same ? "hidden" : "";
+    A.style.transform = moving && !same ? `translateY(${-k * 100}%)` : "";
+    B.style.transform = moving && !same ? `translateY(${(1 - k) * 100}%)` : "";
+    A.querySelector(".m-rib-s span").style.transform = same ? `translateY(${-k * 100}%)` : "";
+    B.querySelector(".m-rib-s span").style.transform = same ? `translateY(${(1 - k) * 100}%)` : "";
   }
 
   // ---------- the pipeline map, readable on a phone ----------
@@ -147,6 +256,7 @@
     lastTop = m.scrollTop;
     if (rc()) { if (!adjusting) feed(dy); } else if (dy > 0 && Date.now() - gesture < 900) lcAdvanceSoon(); // the Long Context demo: only the viewer's own scrolling
     ribbon();
+    lcRibbon();
   }, true);
   // A swipe or wheel with nothing to scroll (at the bottom, or while locked) still moves the clock.
   let gesture = 0, startY = null;
@@ -290,6 +400,8 @@
     if (phone() && !lc()) { guard(m); merge(); }
     if (locked && !locked.isConnected) unlock();
     ribbon();
+    lcRibbon();
+    if (exploring() && !document.querySelector(".lc-opt.on")) exitExplore();
   }
   new MutationObserver(sync).observe(document.getElementById("app") || document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
   sync();
